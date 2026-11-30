@@ -31,11 +31,11 @@
     </message>
     <message>
         <source>Remove from dock</source>
-        <translation>Remover do dock</translation>
+        <translation>Remover da dock</translation>
     </message>
     <message>
         <source>Send to dock</source>
-        <translation>Fixar no dock</translation>
+        <translation>Fixar na dock</translation>
     </message>
     <message>
         <source>Remove from startup</source>
