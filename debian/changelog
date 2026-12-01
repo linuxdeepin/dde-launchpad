@@ -1,3 +1,14 @@
+dde-launchpad (6.2.2) unstable; urgency=medium
+
+  * chore: Sync release-line guard template
+  * fix(launcher): apply platform window radius to preview window
+  * feat: adjust launcher window shadow settings [cherry-pick]
+  * fix(fullscreen): remove early return blocking folder context menu
+  * fix(launcher): correct folder title color in windowed light mode
+  * refactor(launchpad): use shared tooltip timing
+
+ -- zhaofangxun <zhaofangxun@uniontech.com>  Tue, 01 Dec 2026 20:29:01 +0800
+
 dde-launchpad (6.2.1) unstable; urgency=medium
 
   * fix: keep launchpad search configuration private
