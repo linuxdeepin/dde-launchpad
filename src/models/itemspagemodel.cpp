@@ -27,7 +27,13 @@ void ItemsPageModel::setSourceModel(QAbstractItemModel *model)
     };
     if (arrangement) {
         connect(arrangement, &ItemArrangementProxyModel::topLevelPageCountChanged, this, update);
-        connect(arrangement, &QObject::destroyed, this, [this] { setSourceModel(nullptr); });
+        // Removing pages can re-enter the QML delegate filters while the source
+        // is being destroyed. Let those proxies detach before removing pages.
+        connect(arrangement, &QObject::destroyed, this, [this] {
+            if (!m_sourceModel) {
+                setSourceModel(nullptr);
+            }
+        }, Qt::QueuedConnection);
     }
     update();
     emit sourceModelChanged(model);
