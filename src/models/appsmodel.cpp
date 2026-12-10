@@ -33,6 +33,7 @@ constexpr auto LaunchedTimesRoleName = "launchedTimes";
 constexpr auto AutoStartRoleName = "autoStart";
 constexpr auto VendorRoleName = "vendor";
 constexpr auto GenericNameRoleName = "genericName";
+constexpr auto DefaultNameRoleName = "defaultName";
 }
 
 AppsModel::AppsModel(QObject *parent)
@@ -173,8 +174,11 @@ QVariant AppsModel::data(const QModelIndex &index, int role) const
 
     switch (role) {
     case Qt::DisplayRole:
-    case AppsModel::NameRole:
         return sourceData(sourceIndex, NameRoleName);
+    case AppsModel::NameRole: {
+        const QVariant defaultName = sourceData(sourceIndex, DefaultNameRoleName);
+        return defaultName.toString().isEmpty() ? sourceData(sourceIndex, NameRoleName) : defaultName;
+    }
     case AppsModel::DesktopIdRole:
         return sourceData(sourceIndex, DesktopIdRoleName).toString();
     case AppsModel::CategoriesRole:
@@ -284,6 +288,7 @@ QList<int> AppsModel::mappedRoles(const QList<int> &sourceRoles) const
     appendIfChanged(AppsModel::IsAutoStartRole, AutoStartRoleName);
     appendIfChanged(AppsModel::VendorRole, VendorRoleName);
     appendIfChanged(AppsModel::GenericNameRole, GenericNameRoleName);
+    appendIfChanged(AppsModel::NameRole, DefaultNameRoleName);
 
     if (sourceRoles.contains(sourceRole(NameRoleName))) {
         result << Qt::DisplayRole << AppsModel::NameRole << AppsModel::TransliteratedRole << AppsModel::AllTransliteratedRole;
