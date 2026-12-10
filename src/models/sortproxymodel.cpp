@@ -259,7 +259,11 @@ bool SortProxyModel::lessThan(const QModelIndex &source_left, const QModelIndex 
     }
     else
     {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+        return QAbstractItemModelPrivate::variantLessThan(lhs, rhs);
+#else
         return QAbstractItemModelPrivate::isVariantLessThan(lhs, rhs, m_caseSensitivity, false);
+#endif
     }
 }
 
