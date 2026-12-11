@@ -320,7 +320,7 @@ void TestSearchFilterProxyModel::testSpecialCharacters()
 
 void TestSearchFilterProxyModel::testGenericNameAndKeywords()
 {
-    qCInfo(logTest) << "Starting GenericName and Keywords search tests";
+    qInfo() << "Starting GenericName and Keywords search tests";
     auto &model = SearchFilterProxyModel::instance();
 
     const auto search = [&model](const QString &query) {
@@ -345,7 +345,7 @@ void TestSearchFilterProxyModel::testGenericNameAndKeywords()
     QCOMPARE(index.data(AppsModel::GenericNameRole).toString(),
              QString::fromUtf8("图像查看器"));
 
-    qCInfo(logTest) << "GenericName and Keywords search tests completed successfully";
+    qInfo() << "GenericName and Keywords search tests completed successfully";
 }
 
 void TestSearchFilterProxyModel::testSharedModelAdapter()
