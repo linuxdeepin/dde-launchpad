@@ -36,6 +36,12 @@ AppletItem {
         {
             updateLaunchpadPos()
         }
+        function onWidthChanged() {
+            Qt.callLater(updateLaunchpadPos)
+        }
+        function onHeightChanged() {
+            Qt.callLater(updateLaunchpadPos)
+        }
         function onViewDeactivated() {
             if (LauncherController.visible) {
                 LauncherController.hideWithTimer()
@@ -254,11 +260,12 @@ AppletItem {
             anchors.fill: parent
             focus: true
             sourceComponent: FullscreenFrame {
+                Accessible.id: "launcheritem_Pane"
                 objectName: "Loader_FullscreenFrame"
-                Accessible.role: Accessible.Pane
             }
 
             Label {
+                Accessible.id: "launcheritem_Label"
                 visible: DebugHelper.qtDebugEnabled
                 z: 999
 
@@ -294,12 +301,24 @@ AppletItem {
         readonly property bool isDarkTheme: D.DTK.themeType === D.ApplicationHelper.DarkType
         readonly property int dockThickness: dockIsHorizontal ? Panel.rootObject.height
                                                              : Panel.rootObject.width
+        readonly property int dockEdgeMargin: {
+            const layer = Panel.rootObject.DLayerShellWindow
+            // The dock only sets a margin on its anchored edge.
+            return dockIsHorizontal ? layer.topMargin + layer.bottomMargin
+                                    : layer.leftMargin + layer.rightMargin
+        }
         readonly property int dockReservedZone: DesktopIntegration.isTreeLand() ? Panel.rootObject.DLayerShellWindow.exclusionZone : 0
-        
+
         readonly property int dockExclusion: DesktopIntegration.dockSpacing
-                                              + Math.max(0, dockThickness - dockReservedZone)
-        readonly property int iconAlignOffset: Math.max(dockIsHorizontal ? itemPos.x : itemPos.y,
-                                                       DesktopIntegration.dockSpacing)
+                                              + Math.max(0, dockThickness + dockEdgeMargin - dockReservedZone)
+        readonly property int iconAlignOffset: {
+            const screenLength = dockIsHorizontal ? Screen.width : Screen.height
+            const dockLength = dockIsHorizontal ? Panel.rootObject.width : Panel.rootObject.height
+            // Convert the dock-local icon position to a screen-relative offset.
+            const iconOffset = (screenLength - dockLength) / 2 + (dockIsHorizontal ? itemPos.x : itemPos.y)
+            return Math.max(DesktopIntegration.dockSpacing,
+                Math.min(iconOffset, screenLength - (dockIsHorizontal ? width : height) - DesktopIntegration.dockSpacing))
+        }
 
         DLayerShellWindow.anchors: {
             switch (dockPosition) {
@@ -323,13 +342,15 @@ AppletItem {
         DLayerShellWindow.scope: "dde-shell/quick-launchpad"
 
         flags: Qt.Window | Qt.FramelessWindowHint
+        DWindow.themeType: D.DTK.themeType
         DWindow.enabled: true
         DWindow.windowRadius: D.DTK.platformTheme.windowRadius < 0 ? 12 : D.DTK.platformTheme.windowRadius
         DWindow.enableSystemResize: false
         DWindow.enableSystemMove: false
         DWindow.enableBlurWindow: true
-        DWindow.shadowOffset: Qt.point(0, 25)
-        DWindow.shadowColor: isDarkTheme ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(0, 0, 0, 0.2)
+        DWindow.shadowRadius: 40
+        DWindow.shadowOffset: DesktopIntegration.isTreeLand() ? Qt.point(0, 10) : Qt.point(0, 25)
+        DWindow.shadowColor: isDarkTheme ? Qt.rgba(0.23, 0.17, 0.17, 0.5) : Qt.rgba(0, 0, 0, 0.2)
         D.ColorSelector.family: D.Palette.CrystalColor
 
         StyledBehindWindowBlur {
@@ -337,11 +358,11 @@ AppletItem {
             anchors.fill: parent
             blendColor: {
                 const appearance = DS.applet("org.deepin.ds.dde-appearance")
-                const alpha = appearance && appearance.opacity >= 0 ? appearance.opacity : 0.6
+                const appearanceOpacity = appearance ? appearance.opacity : -1
                 if (valid) {
                     return DStyle.Style.control.selectColor(undefined,
-                        Qt.rgba(235 / 255.0, 235 / 255.0, 235 / 255.0, alpha),
-                        Qt.rgba(0, 0, 0, 85 / 255))
+                        Qt.rgba(235 / 255.0, 235 / 255.0, 235 / 255.0, appearanceOpacity >= 0 ? appearanceOpacity : 0.6),
+                        Qt.rgba(0, 0, 0, appearanceOpacity >= 0 ? appearanceOpacity : 85 / 255))
                 }
                 return DStyle.Style.control.selectColor(undefined,
                     DStyle.Style.behindWindowBlur.lightNoBlurColor,
@@ -356,6 +377,7 @@ AppletItem {
         }
 
         WindowedFrame {
+            Accessible.id: "launcheritem_Pane_3"
             objectName: "Launcheritem_WindowedFrame"
             Accessible.role: Accessible.Pane
             anchors.fill: parent
@@ -364,6 +386,7 @@ AppletItem {
         onVisibleChanged: {
             if (visible) {
                 assignDockScreen(windowedModeLauncher)
+                updateLaunchpadPos()
                 requestActivate()
                 LauncherController.closeAllPopups()
             }
@@ -391,7 +414,10 @@ AppletItem {
         property string appId: ""
         property string appName: ""
 
-        DLayerShellWindow.anchors: DLayerShellWindow.AnchorNone
+        DWindow.windowRadius: D.DTK.platformTheme.windowRadius
+        Component.onCompleted: {
+            DLayerShellWindow.anchors = DLayerShellWindow.AnchorNone
+        }
 
         minimumWidth: layout.implicitWidth + 2 * DStyle.Style.dialogWindow.contentHMargin
         minimumHeight: layout.implicitHeight + DStyle.Style.dialogWindow.titleBarHeight
@@ -427,6 +453,7 @@ AppletItem {
                 
                 Button {
                     id: cancelButton
+                    Accessible.id: "launcheritem_Button"
                     objectName: "CancelButton_2"
                     Layout.fillWidth: true
                     text: qsTr("Cancel")
@@ -437,6 +464,7 @@ AppletItem {
                 WarningButton {
                     id: confirmButton
                     objectName: "ConfirmButton_2"
+                    Accessible.id: "launcheritem_WarningButton"
                     Layout.fillWidth: true
                     text: qsTr("Confirm")
                     onClicked: {
@@ -457,15 +485,6 @@ AppletItem {
         sourceSize: Qt.size(Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE, Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE)
         onXChanged: updateLaunchpadPos()
         onYChanged: updateLaunchpadPos()
-    }
-    Timer {
-        id: toolTipShowTimer
-        interval: 50
-        onTriggered: {
-            var point = Applet.rootObject.mapToItem(null, Applet.rootObject.width / 2, Applet.rootObject.height / 2)
-            toolTip.DockPanelPositioner.bounding = Qt.rect(point.x, point.y, toolTip.width, toolTip.height)
-            toolTip.open()
-        }
     }
 
     TapHandler {
@@ -490,14 +509,13 @@ AppletItem {
     HoverHandler {
         onHoveredChanged: {
             if (hovered) {
-                toolTipShowTimer.start()
+                const point = launcher.mapToItem(null, launcher.width / 2, launcher.height / 2)
+                toolTip.DockPanelPositioner.bounding = Qt.rect(point.x, point.y, toolTip.width, toolTip.height)
+                toolTip.open()
             } else {
-                if (toolTipShowTimer.running) {
-                    toolTipShowTimer.stop()
-                }
-
                 toolTip.close()
             }
         }
     }
 }
+

@@ -24,7 +24,7 @@ InputEventItem {
     property Palette appTextColor: Palette {
         normal {
             common: Qt.rgba(0, 0, 0, 1)
-            crystal: Qt.rgba(0, 0, 0, 1)
+            crystal: Qt.rgba(1, 1, 1, 1)
         }
         normalDark {
             common: Qt.rgba(1, 1, 1, 0.7)
@@ -76,6 +76,7 @@ InputEventItem {
     // ----------- Drag and Drop related functions  END  -----------
 
     Control {
+        Accessible.id: "FullscreenFrame_Control"
         id: baseLayer
         visible: true
         anchors.fill: parent
@@ -241,6 +242,7 @@ InputEventItem {
             sourceSize: Qt.size(width / 3, height / 3)
 
             Rectangle {
+                Accessible.id: "FullscreenFrame_Rectangle"
                 anchors.fill: parent
                 color: folderGridViewPopup.visible ? Qt.rgba(0, 0, 0, 0.6)
                                                    : DesktopIntegration.isTreeLand()
@@ -337,6 +339,7 @@ InputEventItem {
                     }
 
                     PageIndicator {
+                        Accessible.id: "FullscreenFrame_PageIndicator"
                         id: indicator
                         objectName: "Indicator"
 
@@ -380,6 +383,7 @@ InputEventItem {
                 }
 
                 ListView {
+                    Accessible.id: "FullscreenFrame_ListView"
                     id: listviewPage
                     objectName: "ListviewPage"
 
@@ -424,6 +428,7 @@ InputEventItem {
                     model: itemPageModel
 
                     delegate: FocusScope {
+                        Accessible.id: "FullscreenFrame_FocusScope"
                         id: listItem
                         width: listviewPage.width
                         height: listviewPage.height
@@ -457,8 +462,8 @@ InputEventItem {
                         }
 
                         GridViewContainer {
+                            Accessible.id: "FullscreenFrame_Pane"
                             id: gridViewContainer
-                            Accessible.role: Accessible.Pane
                             objectName: "gridViewContainer"
                             anchors.fill: parent
                             rows: 4
@@ -642,6 +647,7 @@ InputEventItem {
                                 }
 
                                 IconItemDelegate {
+                                    Accessible.id: "FullscreenFrame_Pane_2"
                                     id: iconItemDelegate
                                     anchors {
                                         fill: parent
@@ -671,7 +677,6 @@ InputEventItem {
                                         console.log("open folder id:" + idNum)
                                     }
                                     onMenuTriggered: {
-                                        if (folderIcons) return;
                                         showContextMenu(this, model)
                                         baseLayer.focus = true
                                     }
@@ -727,6 +732,7 @@ InputEventItem {
                     id: delegateSearchResultModel
                     model: SearchFilterProxyModel
                     delegate: IconItemDelegate {
+                        Accessible.id: "FullscreenFrame_Pane_5"
                         iconSource: iconName
                         width: searchResultGridViewContainer.cellWidth
                         height: searchResultGridViewContainer.cellHeight
@@ -743,6 +749,7 @@ InputEventItem {
                 }
 
                 GridViewContainer {
+                    Accessible.id: "FullscreenFrame_Pane_6"
                     id: searchResultGridViewContainer
                     objectName: "SearchResultGridViewContainer"
                     Accessible.role: Accessible.Pane
@@ -763,6 +770,7 @@ InputEventItem {
                     padding: 10
                     interactive: true
                     vScrollBar: ScrollBar {
+                        Accessible.id: "FullscreenFrame_ScrollBar"
                         objectName: "GridViewContainer_ScrollBar"
                         visible: parent.model.count > 4 * 8
                         active: parent.model.count > 4 * 8
@@ -772,6 +780,7 @@ InputEventItem {
 
 
             SearchEdit {
+                Accessible.id: "FullscreenFrame_SearchEdit"
                 id: searchEdit
                 objectName: "FullscreenSearchEdit"
 
@@ -781,7 +790,7 @@ InputEventItem {
 
                 property Palette iconPalette: Palette {
                     normal {
-                        crystal: Qt.rgba(0, 0, 0, 1)
+                        crystal: Qt.rgba(1, 1, 1, 1)
                     }
                     normalDark {
                         crystal: Qt.rgba(1, 1, 1, 1)
@@ -936,3 +945,5 @@ InputEventItem {
         }
     }
 }
+
+
