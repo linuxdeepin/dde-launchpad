@@ -6,14 +6,18 @@
 #include "iconutils.h"
 
 #include <DUtil>
+#include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusReply>
 #include <QDBusVariant>
 #include <QFileInfo>
 #include <QIcon>
 #include <QLoggingCategory>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QTimer>
 
 #include <algorithm>
@@ -26,6 +30,49 @@ const QString ApplicationManagerService = QStringLiteral("org.desktopspec.Applic
 const QString ApplicationInterface = QStringLiteral("org.desktopspec.ApplicationManager1.Application");
 const QString PropertiesInterface = QStringLiteral("org.freedesktop.DBus.Properties");
 const QString ApplicationObjectPathPrefix = QStringLiteral("/org/desktopspec/ApplicationManager1/");
+
+QStringList selectDiscreteGpuEnvironment(QList<QVariantMap> gpus)
+{
+    const auto isDefault = [](const QVariantMap &gpu) {
+        return gpu.value(QStringLiteral("Default")) == QVariant(true);
+    };
+    // Match switcherooctl's ordering when the default GPU is also discrete.
+    std::stable_partition(gpus.begin(), gpus.end(), isDefault);
+
+    const auto discreteKey = QStringLiteral("Discrete");
+    const bool hasDiscreteFlag = std::any_of(gpus.cbegin(), gpus.cend(), [&discreteKey](const QVariantMap &gpu) {
+        return gpu.value(discreteKey).typeId() == QMetaType::Bool;
+    });
+
+    static const QRegularExpression variableName(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*\\z"));
+    for (const auto &gpu : std::as_const(gpus)) {
+        // Switcheroo before 3.0 selects the first non-default GPU.
+        const bool eligible = hasDiscreteFlag ? gpu.value(discreteKey) == QVariant(true)
+                                              : gpus.size() > 1 && !isDefault(gpu);
+        if (!eligible)
+            continue;
+
+        const auto pairs = gpu.value(QStringLiteral("Environment")).toStringList();
+        if (pairs.isEmpty() || pairs.size() % 2 != 0)
+            continue;
+
+        QStringList assignments;
+        for (qsizetype i = 0; i < pairs.size(); i += 2) {
+            const auto &key = pairs.at(i);
+            if (!variableName.match(key).hasMatch()) {
+                assignments.clear();
+                break;
+            }
+            auto value = pairs.at(i + 1);
+            // Application Manager expands --env values. Quote switcheroo's literal values.
+            value.replace(u'\'', QStringLiteral("'\\''"));
+            assignments << key + QStringLiteral("='") + value + u'\'';
+        }
+        if (!assignments.isEmpty())
+            return assignments;
+    }
+    return {};
+}
 
 const QStringList &disabledScaleEnvironments()
 {
@@ -81,6 +128,28 @@ AppMgr::AppMgr(QObject *parent)
 {
     m_checkTimer->setInterval(3000);
     connect(m_checkTimer, &QTimer::timeout, this, &AppMgr::checkPendingAppItems);
+    queryDiscreteGpu();
+}
+
+void AppMgr::queryDiscreteGpu()
+{
+    const auto service = QStringLiteral("net.hadess.SwitcherooControl");
+    auto get = QDBusMessage::createMethodCall(service, QStringLiteral("/net/hadess/SwitcherooControl"),
+                                            PropertiesInterface, QStringLiteral("Get"));
+    get << service << QStringLiteral("GPUs");
+    get.setAutoStartService(false);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(get, 500), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *call) {
+        const QDBusPendingReply<QDBusVariant> reply = *call;
+        call->deleteLater();
+        if (reply.isError())
+            return;
+
+        const auto gpus = qdbus_cast<QList<QVariantMap>>(reply.value().variant());
+        m_discreteGpuEnvironment = selectDiscreteGpuEnvironment(gpus);
+        if (!m_discreteGpuEnvironment.isEmpty())
+            Q_EMIT hasDiscreteGpuChanged();
+    });
 }
 
 AppMgr *AppMgr::instance()
@@ -89,7 +158,12 @@ AppMgr *AppMgr::instance()
     return &appMgr;
 }
 
-bool AppMgr::launchApp(const QString &desktopId, const QString &activationToken)
+bool AppMgr::hasDiscreteGpu()
+{
+    return !instance()->m_discreteGpuEnvironment.isEmpty();
+}
+
+bool AppMgr::launchApp(const QString &desktopId, const QString &activationToken, bool useDiscreteGpu)
 {
     qCInfo(logAppMgr) << "Launching app:" << desktopId;
     const QString path = applicationObjectPath(desktopId);
@@ -98,24 +172,34 @@ bool AppMgr::launchApp(const QString &desktopId, const QString &activationToken)
         return false;
     }
 
-    QProcess process;
-    process.setProcessChannelMode(QProcess::MergedChannels);
-
     QStringList args = {"--by-user", path};
 #ifdef HAVE_DDE_API_EVENTLOGGER
     args << "--launch-type" << "dde-launchpad";
 #endif
+
+    if (useDiscreteGpu) {
+        const auto &environment = instance()->m_discreteGpuEnvironment;
+        if (environment.isEmpty())
+            return false;
+        for (const auto &assignment : environment)
+            args << QStringLiteral("--env") << assignment;
+    }
 
     if (!activationToken.isEmpty()) {
         qCDebug(logAppMgr) << "Passing XDG_ACTIVATION_TOKEN to dde-am for:" << desktopId;
         args << "--env" << (QLatin1String("XDG_ACTIVATION_TOKEN=") + activationToken);
     }
 
+    if (useDiscreteGpu)
+        return QProcess::startDetached(QStringLiteral("dde-am"), args);
+
+    QProcess process;
+    process.setProcessChannelMode(QProcess::MergedChannels);
     process.start("dde-am", args);
     if (!process.waitForFinished()) {
         qCWarning(logAppMgr) << "Failed to launch the desktopId:" << desktopId << process.errorString();
         return false;
-    } else if (process.exitCode() != 0) {
+    } else if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
         qCWarning(logAppMgr) << "Failed to launch the desktopId:" << desktopId << process.readAll();
         return false;
     }

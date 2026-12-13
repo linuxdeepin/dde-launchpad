@@ -43,13 +43,13 @@ QtObject {
         }
     }
 
-    function launchApp(desktopId) {
+    function launchApp(desktopId, useDiscreteGpu = false) {
         if (DebugHelper.avoidLaunchApp) {
             DTK.sendSystemMessage("dde-launchpad (debug)",
                                   "clicked " + desktopId + " but won't attempt to launch it cause it's debug mode",
                                   "dialog-warning")
         } else {
-            DesktopIntegration.launchByDesktopId(desktopId);
+            DesktopIntegration.launchByDesktopId(desktopId, useDiscreteGpu);
         }
 
         if (!DebugHelper.avoidHideWindow) {

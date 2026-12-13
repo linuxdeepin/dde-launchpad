@@ -7,6 +7,7 @@
 #include <QHash>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariant>
 
 class QTimer;
@@ -18,7 +19,8 @@ class AppMgr final : public QObject
 public:
     static AppMgr *instance();
 
-    static bool launchApp(const QString &desktopId, const QString &activationToken = {});
+    static bool launchApp(const QString &desktopId, const QString &activationToken = {}, bool useDiscreteGpu = false);
+    static bool hasDiscreteGpu();
     static bool isAutoStart(const QString &desktopId);
     static void setAutoStart(const QString &desktopId, bool enabled);
     static bool disableScale(const QString &desktopId);
@@ -32,6 +34,7 @@ public:
     bool isPendingAppItem(const QString &desktopId) const;
 
 Q_SIGNALS:
+    void hasDiscreteGpuChanged();
     void pendingAppItemReady(const QString &desktopId);
 
 private Q_SLOTS:
@@ -40,10 +43,12 @@ private Q_SLOTS:
 private:
     explicit AppMgr(QObject *parent = nullptr);
 
+    void queryDiscreteGpu();
     QVariant readProperty(const QString &desktopId, const QString &property) const;
     bool setProperty(const QString &desktopId, const QString &property, const QVariant &value);
     bool callBoolMethod(const QString &desktopId, const QString &method) const;
 
+    QStringList m_discreteGpuEnvironment;
     QHash<QString, QString> m_pendingAppItems;
     QTimer *m_checkTimer;
     int m_checkCount = 0;

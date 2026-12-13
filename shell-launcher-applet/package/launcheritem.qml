@@ -158,8 +158,8 @@ AppletItem {
         }
     }
 
-    function launchApp(desktopId) {
-        DesktopIntegration.launchByDesktopId(desktopId);
+    function launchApp(desktopId, useDiscreteGpu = false) {
+        DesktopIntegration.launchByDesktopId(desktopId, useDiscreteGpu);
         LauncherController.visible = false;
     }
 
