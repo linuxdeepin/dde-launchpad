@@ -241,7 +241,7 @@ qml_elements:
   line: 18
 - element_type: Button
   id: ''
-  accessible_id: IconItemDelegate_Button
+  accessible_id: ''
   accessible_role: ''
   source_file: qml/IconItemDelegate.qml
   parent_type: ''
@@ -409,7 +409,7 @@ qml_elements:
   line: 13
 - element_type: Button
   id: ''
-  accessible_id: IconItemDelegate_Button
+  accessible_id: ''
   accessible_role: ''
   source_file: qml/windowed/IconItemDelegate.qml
   parent_type: ''
