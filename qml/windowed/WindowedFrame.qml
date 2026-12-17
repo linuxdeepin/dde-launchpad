@@ -59,10 +59,25 @@ InputEventItem {
         visible: DebugHelper.qtDebugEnabled
         text: "DnD DEBUG"
 
+        property Item gridDragSource
+
+        // QDrag runs a nested event loop. The grid may replace its delegates
+        // while it runs, so start the drag from the frame after mouse delivery.
+        function startGridDrag() {
+            if (!gridDragSource || !gridDragSource.dragging)
+                return
+            Drag.mimeData = gridDragSource.Drag.mimeData
+            Drag.imageSource = gridDragSource.Drag.imageSource
+            Drag.hotSpot = gridDragSource.Drag.hotSpot
+            Drag.dragType = Drag.Automatic
+            Drag.active = true
+        }
+
         Drag.onActiveChanged: {
             if (Drag.active) {
                 text = "Dragging " + currentlyDraggedId
             } else {
+                gridDragSource = null
                 currentlyDraggedId = ""
                 currentlyDraggedIconName = ""
             }
@@ -148,6 +163,7 @@ InputEventItem {
                 AnalysisView {
                     Accessible.id: "WindowedFrame_Pane_2"
                     objectName: "Component_AnalysisView"
+                    onFolderClicked: (id, name, point) => baseLayer.openFolder(id, name, mapToItem(baseLayer, point))
                     nextKeyTabTarget: appList.keyTabTarget
                 }
             }
@@ -161,10 +177,11 @@ InputEventItem {
                 }
             }
             Layout.fillHeight: true
+            Layout.fillWidth: true
             Layout.preferredWidth: 365
-            Layout.alignment: Qt.AlignRight | Qt.AlignTop
-            Layout.leftMargin: Helper.frequentlyUsed.leftMargin
-            Layout.rightMargin: Helper.frequentlyUsed.rightMargin
+            Layout.alignment: Qt.AlignTop
+            Layout.leftMargin: 0
+            Layout.rightMargin: 0
             sourceComponent: bottomBar.searchEdit.text === "" ? analysisViewCom
                 : searchResultViewCom
         }
@@ -340,19 +357,19 @@ InputEventItem {
         }
     }
 
+    function openFolder(folderId, folderName, point) {
+        folderGridViewPopup.startPointX = point.x
+        folderGridViewPopup.startPointY = point.y
+        folderGridViewPopup.currentFolderId = Number(folderId)
+        folderGridViewPopup.folderName = folderName
+        folderGridViewPopup.open()
+        appArea.opacity = 0.1
+    }
+
     Connections {
         target: appList
         function onFreeSortViewFolderClicked(folderId, folderName, triggerPosition) {
-            let point = mapFromItem(appList, triggerPosition)
-            folderGridViewPopup.startPointX = point.x
-            folderGridViewPopup.startPointY = point.y
-            folderGridViewPopup.currentFolderId = folderId
-            folderGridViewPopup.folderName = folderName
-            folderGridViewPopup.open()
-
-            appArea.opacity = 0.1
+            baseLayer.openFolder(folderId, folderName, baseLayer.mapFromItem(appList, triggerPosition))
         }
     }
 }
-
-

@@ -65,6 +65,28 @@
       "permissions": "readonly",
       "visibility": "private"
     },
+    "usagePreferences": {
+      "value": {},
+      "serial": 0,
+      "flags": [],
+      "name": "Application Usage Preferences",
+      "name[zh_CN]": "应用使用偏好",
+      "description": "Pinned item order, recommendation exclusions, items removed from Recently Installed, and their installation times.",
+      "description[zh_CN]": "固定项顺序、不再推荐的应用、从最近安装中移除的应用及对应的安装时间。",
+      "permissions": "readwrite",
+      "visibility": "private"
+    },
+    "autoRecommend": {
+      "value": true,
+      "serial": 0,
+      "flags": [],
+      "name": "Automatically Recommend Applications",
+      "name[zh_CN]": "自动推荐应用",
+      "description": "Whether to automatically recommend applications in Frequently Used.",
+      "description[zh_CN]": "是否在我的常用中自动推荐应用。",
+      "permissions": "readwrite",
+      "visibility": "private"
+    },
     "categoryType": {
       "value": 2,
       "serial": 0,

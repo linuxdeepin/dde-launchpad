@@ -18,6 +18,8 @@ Control {
     property Item keyTabTarget: recentlyInstalledViewContainer
 
     readonly property int count: recentlyInstalledViewContainer.count
+    signal revealItem(Item item)
+    readonly property alias visibleModel: limitCountModel
     property alias model: limitCountModel.sourceModel
 
     onFocusChanged: () => {
@@ -38,7 +40,9 @@ Control {
             Accessible.role: Accessible.Pane
 
             KeyNavigation.tab: nextKeyTabTarget
-            Layout.alignment: Qt.AlignRight
+            Layout.alignment: Qt.AlignLeft
+            paddingColumns: Math.max(0, Math.floor((control.width - cellWidth * columns) / columns))
+            onActiveFocusChanged: if (activeFocus) control.revealItem(currentItem)
             Layout.preferredHeight: recentlyInstalledViewContainer.height
             Layout.preferredWidth: recentlyInstalledViewContainer.width
             Layout.topMargin: 6
@@ -60,7 +64,7 @@ Control {
                     launchApp(desktopId)
                 }
                 onMenuTriggered: {
-                    showContextMenu(this, model)
+                    showContextMenu(this, model, { isRecentItem: true })
                     baseLayer.focus = true
                 }
             }

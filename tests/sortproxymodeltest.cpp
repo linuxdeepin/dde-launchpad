@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <QTest>
+#include <QLocale>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QStandardItem>
 #include <QStandardItemModel>
@@ -108,6 +110,10 @@ void TestSortProxyModel::mappingBetweenSourceAndProxy()
 
 void TestSortProxyModel::caseSensitivity()
 {
+    // Use the C locale so toggling case sensitivity changes the order of these words.
+    const auto restoreLocale = qScopeGuard([previous = QLocale()] { QLocale::setDefault(previous); });
+    QLocale::setDefault(QLocale::c());
+
     QStandardItemModel source;
     source.appendRow(new QStandardItem(QStringLiteral("apple")));
     source.appendRow(new QStandardItem(QStringLiteral("Banana")));

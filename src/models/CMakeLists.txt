@@ -16,10 +16,10 @@ target_sources(launcher-models PUBLIC
 FILE_SET HEADERS
 FILES
     appsmodel.h
+    usagepreferences.h
     sortproxymodel.h
     searchfilterproxymodel.h
     categorizedsortproxymodel.h
-    favoritedproxymodel.h
     itemarrangementproxymodel.h
     multipagesortfilterproxymodel.h
     recentlyinstalledproxymodel.h
@@ -32,10 +32,10 @@ FILES
 target_sources(launcher-models
 PRIVATE
     appsmodel.cpp
+    usagepreferences.cpp
     sortproxymodel.cpp
     searchfilterproxymodel.cpp
     categorizedsortproxymodel.cpp
-    favoritedproxymodel.cpp
     itemarrangementproxymodel.cpp
     multipagesortfilterproxymodel.cpp
     recentlyinstalledproxymodel.cpp

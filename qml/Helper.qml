@@ -19,6 +19,7 @@ QtObject {
         property int doubleRowMaxFontSize: 14
     }
     property QtObject frequentlyUsed :QtObject {
+        readonly property string pinMimeType: "text/x-dde-launcher-pin"
         property int leftMargin: 10
         property int rightMargin: 10
         property int cellPaddingColumns: 14

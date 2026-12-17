@@ -112,8 +112,6 @@ AppletItem {
             display: model.display,
             desktopId: model.desktopId,
             iconName: model.iconName,
-            isFavoriteItem: false,
-            hideFavoriteMenu: true,
             hideDisplayScalingMenu: Math.abs(DesktopIntegration.scaleFactor - 1.0) < 0.0001,
             hideMoveToTopMenu: true,
             autoStart: model.autoStart

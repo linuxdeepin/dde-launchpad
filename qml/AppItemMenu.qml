@@ -15,11 +15,12 @@ Loader {
     property string display
     property string desktopId
     property string iconName
-    property bool isFavoriteItem
-    property bool hideFavoriteMenu
     property bool hideMoveToTopMenu
     property bool hideDisplayScalingMenu
     property bool autoStart
+    readonly property bool isPinned: UsagePreferences.pinned.includes(desktopId)
+    property bool isRecentItem
+    property bool isFrequentlyUsedItem
     readonly property bool isFullscreen: LauncherController.currentFrame === "FullscreenFrame"
     readonly property bool isHorizontalDock: DesktopIntegration.dockPosition === Qt.UpArrow || DesktopIntegration.dockPosition === Qt.DownArrow
     readonly property int dockSpacing: (isHorizontalDock ? DesktopIntegration.dockGeometry.height : DesktopIntegration.dockGeometry.width) / Screen.devicePixelRatio
@@ -53,18 +54,6 @@ Loader {
             }
             MenuSeparator {}
             MenuItem {
-                id: pinToTopMenu
-                objectName: "PinToTopMenu"
-                Accessible.id: "AppItemMenu_MenuItem"
-                enabled: false
-                visible: isFavoriteItem && !hideFavoriteMenu
-                height: visible ? implicitHeight : 0 // FIXME: seems this can cause some issue
-                text: qsTr("Pin to Top")
-                onTriggered: {
-                    FavoritedProxyModel.pinToTop(root.desktopId)
-                }
-            }
-            MenuItem {
                 Accessible.id: "AppItemMenu_MenuItem"
                 id: moveToTopMenu
                 objectName: "MoveToTopMenu"
@@ -75,26 +64,6 @@ Loader {
                 onTriggered: {
                     ItemArrangementProxyModel.bringToFront(root.desktopId)
                 }
-            }
-            MenuItem {
-                id: addOrRemoveFavMenu
-                objectName: "AddOrRemoveFavMenu"
-                visible: !hideFavoriteMenu
-                enabled: false
-                height: visible ? implicitHeight : 0 // FIXME: same as above
-                text: FavoritedProxyModel.exists(root.desktopId) ? qsTr("Remove from favorites") : qsTr("Add to favorites")
-                onTriggered: {
-                    if (FavoritedProxyModel.exists(root.desktopId)) {
-                        FavoritedProxyModel.removeFavorite(root.desktopId);
-                    } else {
-                        FavoritedProxyModel.addFavorite(root.desktopId);
-                    }
-                }
-                Accessible.id: "AppItemMenu_MenuItem"
-            }
-            MenuSeparator {
-                visible: pinToTopMenu.visible && addOrRemoveFavMenu.visible
-                height: visible ? implicitHeight : 0 // FIXME: same as above
             }
             MenuItem {
                 Accessible.id: "AppItemMenu_MenuItem"
@@ -121,6 +90,31 @@ Loader {
                         DesktopIntegration.sendToDock(root.desktopId);
                     }
                 }
+            }
+            MenuSeparator {}
+            MenuItem {
+                objectName: "PinFrequentlyUsed"
+                Accessible.id: "AppItemMenu_MenuItem"
+                text: root.isPinned ? qsTr("Unpin from Frequently Used") : qsTr("Pin to Frequently Used")
+                onTriggered: UsagePreferences.setPinned(root.desktopId, !root.isPinned)
+            }
+            MenuItem {
+                objectName: "DontRecommend"
+                Accessible.id: "AppItemMenu_MenuItem"
+                visible: root.isFrequentlyUsedItem && !root.isPinned
+                enabled: visible
+                height: visible ? implicitHeight : 0
+                text: qsTr("Don't Recommend")
+                onTriggered: UsagePreferences.dontRecommend(root.desktopId)
+            }
+            MenuItem {
+                objectName: "RemoveRecentlyInstalled"
+                Accessible.id: "AppItemMenu_MenuItem"
+                visible: root.isRecentItem
+                enabled: visible
+                height: visible ? implicitHeight : 0
+                text: qsTr("Remove")
+                onTriggered: UsagePreferences.removeRecent(root.desktopId)
             }
             MenuSeparator {}
             MenuItem {

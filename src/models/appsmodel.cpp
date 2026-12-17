@@ -10,6 +10,7 @@
 #include <DConfig>
 #include <DFileWatcherManager>
 #include <DPinyin>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QStandardPaths>
@@ -40,11 +41,29 @@ AppsModel::AppsModel(QObject *parent)
     : QAbstractListModel(parent)
     , m_iconCacheWatcher(new DFileWatcherManager(this))
     , m_iconUpdateTimer(new QTimer(this))
+    , m_expiryTimer(new QTimer(this))
 {
     qCDebug(logModels) << "Initializing shared AppsModel adapter";
     const auto config = DConfig::create("org.deepin.dde.shell", "org.deepin.ds.launchpad", QString(), this);
     Q_ASSERT_X(config->isValid(), "DConfig", "DConfig file is missing or invalid");
     m_excludedAppIdList = config->value("excludeAppIdList", QStringList {}).toStringList();
+    m_expiryTimer->setSingleShot(true);
+    m_expiryTimer->setTimerType(Qt::PreciseTimer);
+    connect(m_expiryTimer, &QTimer::timeout, this, [this] {
+        if (rowCount())
+            emit dataChanged(index(0, 0), index(rowCount() - 1, 0), { RecentInstallationRole });
+        scheduleInstallExpiry();
+    });
+    connect(this, &AppsModel::modelReset, this, &AppsModel::scheduleInstallExpiry);
+    connect(this, &AppsModel::rowsInserted, this, [this] {
+        if (m_ready)
+            scheduleInstallExpiry();
+    });
+    connect(this, &AppsModel::readyChanged, this, &AppsModel::scheduleInstallExpiry);
+    connect(this, &AppsModel::dataChanged, this, [this](const QModelIndex &, const QModelIndex &, const QList<int> &roles) {
+        if (roles.isEmpty() || roles.contains(InstalledTimeRole))
+            scheduleInstallExpiry();
+    });
     m_iconUpdateTimer->setInterval(1000);
     m_iconUpdateTimer->setSingleShot(true);
 
@@ -130,6 +149,30 @@ QModelIndex AppsModel::indexFromDesktopId(const QString &desktopId) const
     return {};
 }
 
+namespace {
+constexpr qint64 RecentDuration = 168LL * 60 * 60 * 1000;
+}
+
+bool AppsModel::isRecentInstallation(qint64 installedTime)
+{
+    const auto now = QDateTime::currentMSecsSinceEpoch();
+    return installedTime > 0 && installedTime <= now && now - installedTime < RecentDuration;
+}
+
+void AppsModel::scheduleInstallExpiry()
+{
+    m_expiryTimer->stop();
+    const auto now = QDateTime::currentMSecsSinceEpoch();
+    qint64 next = 0;
+    for (const auto &item : std::as_const(m_rows)) {
+        const auto installed = sourceData(item, InstalledTimeRoleName).toLongLong();
+        if (installed > now - RecentDuration && installed <= now && (!next || installed < next))
+            next = installed;
+    }
+    if (next)
+        m_expiryTimer->start(int(next + RecentDuration - now));
+}
+
 bool AppsModel::ready() const
 {
     return m_ready;
@@ -191,6 +234,8 @@ QVariant AppsModel::data(const QModelIndex &index, int role) const
             return QStringLiteral("application-x-desktop");
         return QFileInfo(iconName).isAbsolute() ? QUrl::fromLocalFile(iconName).toString() : iconName;
     }
+    case AppsModel::RecentInstallationRole:
+        return isRecentInstallation(sourceData(sourceIndex, InstalledTimeRoleName).toLongLong());
     case AppsModel::InstalledTimeRole:
         return sourceData(sourceIndex, InstalledTimeRoleName);
     case AppsModel::LastLaunchedTimeRole:
@@ -233,6 +278,7 @@ QHash<int, QByteArray> AppsModel::roleNames() const
         { AppsModel::DDECategoryRole, QByteArrayLiteral("category") },
         { AppsModel::IconNameRole, QByteArrayLiteral("iconName") },
         { AppsModel::NameRole, QByteArrayLiteral("name") },
+        { AppsModel::RecentInstallationRole, QByteArrayLiteral("recentInstallation") },
         { AppsModel::InstalledTimeRole, QByteArrayLiteral("installedTime") },
         { AppsModel::LastLaunchedTimeRole, QByteArrayLiteral("lastLaunchedTime") },
         { AppsModel::LaunchedTimesRole, QByteArrayLiteral("launchedTimes") },
@@ -282,6 +328,7 @@ QList<int> AppsModel::mappedRoles(const QList<int> &sourceRoles) const
     appendIfChanged(AppsModel::CategoriesRole, CategoriesRoleName);
     appendIfChanged(AppsModel::DDECategoryRole, DDECategoryRoleName);
     appendIfChanged(AppsModel::IconNameRole, IconNameRoleName);
+    appendIfChanged(AppsModel::RecentInstallationRole, InstalledTimeRoleName);
     appendIfChanged(AppsModel::InstalledTimeRole, InstalledTimeRoleName);
     appendIfChanged(AppsModel::LastLaunchedTimeRole, LastLaunchedTimeRoleName);
     appendIfChanged(AppsModel::LaunchedTimesRole, LaunchedTimesRoleName);
