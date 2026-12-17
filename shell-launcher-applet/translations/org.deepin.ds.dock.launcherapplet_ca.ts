@@ -63,7 +63,7 @@
     </message>
     <message>
         <source>Pin to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Ancora a l&apos;ús freqüent</translation>
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
