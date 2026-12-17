@@ -108,7 +108,7 @@
     </message>
     <message>
         <source>Auto-add Recommended Apps</source>
-        <translation type="unfinished"/>
+        <translation>Adicionar automaticamente aplicativos recomendados</translation>
     </message>
     <message>
         <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
