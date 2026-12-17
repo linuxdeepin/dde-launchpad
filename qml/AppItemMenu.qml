@@ -52,6 +52,14 @@ Loader {
                     launchApp(root.desktopId)
                 }
             }
+            MenuItem {
+                objectName: "OpenWithGpu"
+                Accessible.id: "AppItemMenu_MenuItem"
+                text: qsTr("Open with discrete GPU")
+                visible: root.desktopId.length > 0 && !root.desktopId.startsWith("internal/") && DesktopIntegration.hasDiscreteGpu
+                height: visible ? implicitHeight : 0
+                onTriggered: launchApp(root.desktopId, true)
+            }
             MenuSeparator {}
             MenuItem {
                 Accessible.id: "AppItemMenu_MenuItem"

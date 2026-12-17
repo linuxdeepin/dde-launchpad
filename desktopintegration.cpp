@@ -46,12 +46,17 @@ void DesktopIntegration::openSystemSettings()
     launchByDesktopId("org.deepin.dde.control-center");
 }
 
-void DesktopIntegration::launchByDesktopId(const QString &desktopId)
+bool DesktopIntegration::hasDiscreteGpu() const
+{
+    return AppMgr::hasDiscreteGpu();
+}
+
+void DesktopIntegration::launchByDesktopId(const QString &desktopId, bool useDiscreteGpu)
 {
     qCInfo(logDesktopIntegration) << "Launching app by desktop ID:" << desktopId;
     auto *activation = new ds::XdgActivation(&instance());
-    connect(activation, &ds::XdgActivation::tokenReady, &instance(), [desktopId, activation](const QString &token) {
-        if (!AppMgr::launchApp(desktopId, token)) {
+    connect(activation, &ds::XdgActivation::tokenReady, &instance(), [desktopId, useDiscreteGpu, activation](const QString &token) {
+        if (!AppMgr::launchApp(desktopId, token, useDiscreteGpu) && !useDiscreteGpu) {
             qCDebug(logDesktopIntegration) << "AppMgr launch failed, trying AppInfo launch";
             AppInfo::launchByDesktopId(AppsModel::normalizedDesktopId(desktopId));
         }
@@ -263,6 +268,7 @@ DesktopIntegration::DesktopIntegration(QObject *parent)
     m_iconScaleFactor = dconfig->value("iconScaleFactor", 1.0).toReal();
     qCInfo(logDesktopIntegration) << "Icon scale factor loaded:" << m_iconScaleFactor;
 
+    connect(AppMgr::instance(), &AppMgr::hasDiscreteGpuChanged, this, &DesktopIntegration::hasDiscreteGpuChanged);
     connect(m_dockIntegration, &DdeDock::directionChanged, this, &DesktopIntegration::dockPositionChanged);
     connect(m_dockIntegration, &DdeDock::geometryChanged, this, &DesktopIntegration::dockGeometryChanged);
     connect(m_appearanceIntegration, &Appearance::wallpaperBlurhashChanged, this, &DesktopIntegration::backgroundUrlChanged);

@@ -24,6 +24,7 @@ class DesktopIntegration : public QObject
     Q_PROPERTY(qreal opacity READ opacity NOTIFY opacityChanged FINAL)
     Q_PROPERTY(double scaleFactor READ scaleFactor NOTIFY scaleFactorChanged FINAL)
     Q_PROPERTY(qreal iconScaleFactor READ iconScaleFactor WRITE setIconScaleFactor NOTIFY iconScaleFactorChanged FINAL)
+    Q_PROPERTY(bool hasDiscreteGpu READ hasDiscreteGpu NOTIFY hasDiscreteGpuChanged FINAL)
     Q_PROPERTY(uint dummyPackagesRevision READ dummyPackagesRevision NOTIFY dummyPackagesChanged FINAL)
 
     QML_NAMED_ELEMENT(DesktopIntegration)
@@ -45,7 +46,8 @@ public:
     Q_INVOKABLE static QString currentDE();
     Q_INVOKABLE static bool isTreeLand();
     Q_INVOKABLE static void openSystemSettings();
-    Q_INVOKABLE static void launchByDesktopId(const QString & desktopId);
+    Q_INVOKABLE static void launchByDesktopId(const QString &desktopId, bool useDiscreteGpu = false);
+    bool hasDiscreteGpu() const;
     Q_INVOKABLE static QString environmentVariable(const QString & env);
     Q_INVOKABLE static double disableScale(const QString & desktopId);
     Q_INVOKABLE static void setDisableScale(const QString & desktopId, double disableScale);
@@ -85,6 +87,7 @@ signals:
     void scaleFactorChanged();
     void iconScaleFactorChanged();
     void dummyPackagesChanged();
+    void hasDiscreteGpuChanged();
 
 private:
     explicit DesktopIntegration(QObject * parent = nullptr);

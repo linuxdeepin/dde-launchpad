@@ -47,6 +47,7 @@ Depends:
  qml6-module-qt-labs-platform,
 # v-- actually should be depended by qqc2-styles-chameleon
  qml6-module-qt5compat-graphicaleffects
+Recommends: switcheroo-control
 Conflicts: dde-launcher
 Replaces: dde-launcher
 Description: The "launcher" or "start menu" component for DDE

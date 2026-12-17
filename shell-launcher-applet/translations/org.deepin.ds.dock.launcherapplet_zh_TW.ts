@@ -2,6 +2,10 @@
 <context>
     <name>AppItemMenu</name>
     <message>
+        <source>Open with discrete GPU</source>
+        <translation>使用獨立顯示卡開啟</translation>
+    </message>
+    <message>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
