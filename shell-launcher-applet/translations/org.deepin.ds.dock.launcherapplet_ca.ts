@@ -15,11 +15,11 @@
     </message>
     <message>
         <source>Remove from favorites</source>
-        <translation>Elimina-ho dels favorits</translation>
+        <translation>Elimina dels favorits</translation>
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Afegeix-ho als favorits</translation>
+        <translation>Afegeix als favorits</translation>
     </message>
     <message>
         <source>Remove from desktop</source>
@@ -27,7 +27,7 @@
     </message>
     <message>
         <source>Send to desktop</source>
-        <translation>Enviar a l&apos;escriptori</translation>
+        <translation>Envia a l&apos;escriptori</translation>
     </message>
     <message>
         <source>Remove from dock</source>
@@ -39,11 +39,11 @@
     </message>
     <message>
         <source>Remove from startup</source>
-        <translation>Eliminar de l&apos;arrencada</translation>
+        <translation>Elimina de l&apos;arrencada</translation>
     </message>
     <message>
         <source>Add to startup</source>
-        <translation>Afegir a l&apos;arrencada</translation>
+        <translation>Afegeix a l&apos;arrencada</translation>
     </message>
     <message>
         <source>Use a proxy</source>
@@ -56,6 +56,22 @@
     <message>
         <source>Uninstall</source>
         <translation>Desinstal·la</translation>
+    </message>
+    <message>
+        <source>Unpin from Frequently Used</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Pin to Frequently Used</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Don&apos;t Recommend</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -89,6 +105,18 @@
     <message>
         <source>Frequently Used</source>
         <translation>Usat amb freqüència</translation>
+    </message>
+    <message>
+        <source>Auto-add Recommended Apps</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Pin apps from the app list to Frequently Used</source>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>

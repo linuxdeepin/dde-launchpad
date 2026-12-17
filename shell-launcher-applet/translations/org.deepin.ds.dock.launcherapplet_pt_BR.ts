@@ -31,11 +31,11 @@
     </message>
     <message>
         <source>Remove from dock</source>
-        <translation>Remover do dock</translation>
+        <translation>Remover da dock</translation>
     </message>
     <message>
         <source>Send to dock</source>
-        <translation>Fixar no dock</translation>
+        <translation>Fixar na dock</translation>
     </message>
     <message>
         <source>Remove from startup</source>
@@ -56,6 +56,22 @@
     <message>
         <source>Uninstall</source>
         <translation>Desinstalar</translation>
+    </message>
+    <message>
+        <source>Unpin from Frequently Used</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Pin to Frequently Used</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Don&apos;t Recommend</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -89,6 +105,18 @@
     <message>
         <source>Frequently Used</source>
         <translation>Mais usados</translation>
+    </message>
+    <message>
+        <source>Auto-add Recommended Apps</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Pin apps from the app list to Frequently Used</source>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
