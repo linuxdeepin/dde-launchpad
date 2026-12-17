@@ -57,6 +57,22 @@
         <source>Uninstall</source>
         <translation>Gỡ cài đặt</translation>
     </message>
+    <message>
+        <source>Unpin from Frequently Used</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Pin to Frequently Used</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Don&apos;t Recommend</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished"/>
+    </message>
 </context>
 <context>
     <name>BottomBar</name>
@@ -89,6 +105,18 @@
     <message>
         <source>Frequently Used</source>
         <translation>Thông dụng</translation>
+    </message>
+    <message>
+        <source>Auto-add Recommended Apps</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Pin apps from the app list to Frequently Used</source>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
