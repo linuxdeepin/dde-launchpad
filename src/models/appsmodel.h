@@ -6,6 +6,7 @@
 
 #include <QtQml/qqml.h>
 #include <QAbstractListModel>
+#include <QHash>
 #include <QMetaObject>
 #include <QPersistentModelIndex>
 #include <QPointer>
@@ -97,6 +98,10 @@ private:
     void updateIconData();
 
     QStringList m_excludedAppIdList;
+    // Last icon name exposed to QML for each app while a newly renamed icon
+    // is temporarily unavailable (e.g. dpkg extracts the desktop file before
+    // the icon file). Keyed by normalized desktop ID.
+    QHash<QString, QString> m_effectiveIconNames;
     Dtk::Core::DFileWatcherManager *m_iconCacheWatcher = nullptr;
     QTimer *m_iconUpdateTimer = nullptr;
     QPointer<QAbstractItemModel> m_sourceModel;

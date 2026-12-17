@@ -136,6 +136,7 @@ launchpad_add_tests(
     trashmonitortest
     gioappinfotest
     searchfilterproxymodeltest
+    appsmodelicontest
     countlimitproxymodeltest
     sortproxymodeltest
     freesortproxymodeltest
