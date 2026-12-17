@@ -71,7 +71,7 @@
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"/>
+        <translation>Hiqe</translation>
     </message>
 </context>
 <context>
