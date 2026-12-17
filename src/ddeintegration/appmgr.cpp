@@ -6,6 +6,7 @@
 #include "iconutils.h"
 
 #include <DUtil>
+#include <DIconTheme>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusReply>
@@ -17,6 +18,8 @@
 #include <QTimer>
 
 #include <algorithm>
+
+DGUI_USE_NAMESPACE
 
 Q_LOGGING_CATEGORY(logAppMgr, "org.deepin.dde.launchpad.appmgr")
 
@@ -44,6 +47,22 @@ QString applicationObjectPath(QString desktopId)
     if (desktopId.isEmpty() || desktopId.startsWith(QLatin1String("internal/")))
         return {};
     return ApplicationObjectPathPrefix + DUtil::escapeToObjectPath(desktopId);
+}
+
+bool isIconResolvable(const QString &iconName)
+{
+    if (iconName.isEmpty())
+        return true;
+
+    const QFileInfo iconInfo(iconName);
+    if (iconInfo.isAbsolute())
+        return iconInfo.isFile() && iconInfo.isReadable();
+
+    // Resolve through DIconTheme like the launcher's image provider does, so
+    // DCI/builtin icons are not misjudged as missing.
+    if (auto *cached = DIconTheme::cached())
+        return !cached->findQIcon(iconName).isNull();
+    return !DIconTheme::findQIcon(iconName).isNull();
 }
 
 bool isScaleDisabled(const QString &environment)
@@ -221,12 +240,11 @@ bool AppMgr::removeFromDesktop(const QString &desktopId)
  // For: bug-347859
 bool AppMgr::waitForIcon(const QString &desktopId, const QString &iconName)
 {
-    // Defer the row until its icon is resolvable: an absolute path that does
-    // not exist yet, or a theme-name icon QIcon cannot resolve yet (theme not
-    // initialized at startup). For: bug-347859, bug-371833.
-    const bool resolvable = QFileInfo(iconName).isAbsolute()
-            ? QFileInfo::exists(iconName)
-            : iconName.isEmpty() || !QIcon::fromTheme(iconName).isNull();
+    // Defer a new row or publishing a changed icon until its icon is
+    // resolvable: an absolute path that does not exist yet, or a theme-name
+    // icon DIconTheme cannot resolve yet (theme not initialized at startup).
+    // For: bug-347859, bug-371833.
+    const bool resolvable = isIconResolvable(iconName);
     if (desktopId.isEmpty() || resolvable) {
         cancelPendingAppItem(desktopId);
         return false;
@@ -270,11 +288,7 @@ void AppMgr::checkPendingAppItems()
     IconUtils::tryUpdateIconCache();
     QStringList readyItems;
     for (auto it = m_pendingAppItems.begin(); it != m_pendingAppItems.end();) {
-        const QString &iconName = it.value();
-        const bool ready = QFileInfo(iconName).isAbsolute()
-                ? QFileInfo::exists(iconName)
-                : !QIcon::fromTheme(iconName).isNull();
-        if (ready) {
+        if (isIconResolvable(it.value())) {
             readyItems.append(it.key());
             it = m_pendingAppItems.erase(it);
         } else {
