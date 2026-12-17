@@ -63,11 +63,11 @@
     </message>
     <message>
         <source>Pin to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Fiksoje te të Përdorur Shpesh</translation>
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
-        <translation type="unfinished"/>
+        <translation>Mos e Rekomando</translation>
     </message>
     <message>
         <source>Remove</source>
