@@ -67,7 +67,7 @@
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
-        <translation>No ho recomanis</translation>
+        <translation>No recomanis</translation>
     </message>
     <message>
         <source>Remove</source>
