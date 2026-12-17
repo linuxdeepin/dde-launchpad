@@ -67,7 +67,7 @@
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
-        <translation>No recomanis</translation>
+        <translation>Sense recomanació</translation>
     </message>
     <message>
         <source>Remove</source>
