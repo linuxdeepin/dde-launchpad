@@ -70,12 +70,22 @@ AppsModel::AppsModel(QObject *parent)
                 return;
 
             const QPersistentModelIndex persistentSourceIndex(sourceIndex);
-            if (m_rows.contains(persistentSourceIndex))
+            const int currentRow = m_rows.indexOf(persistentSourceIndex);
+            const QString iconName = sourceData(sourceIndex, IconNameRoleName).toString();
+            if (currentRow >= 0) {
+                // Existing row: the deferred icon is now available. Publish the
+                // new icon name so QML loads it without having cached a fallback.
+                if (m_effectiveIconNames.value(desktopId) == iconName)
+                    return;
+                m_effectiveIconNames.insert(desktopId, iconName);
+                Q_EMIT dataChanged(index(currentRow, 0), index(currentRow, 0), { AppsModel::IconNameRole });
                 return;
+            }
 
             const int adapterRow = adapterRowForSourceRow(sourceRow);
             beginInsertRows({}, adapterRow, adapterRow);
             m_rows.insert(adapterRow, persistentSourceIndex);
+            m_effectiveIconNames.insert(desktopId, iconName);
             endInsertRows();
             return;
         }
@@ -96,6 +106,7 @@ void AppsModel::setSourceModel(QAbstractItemModel *model)
     beginResetModel();
     m_sourceModel = model;
     m_rows.clear();
+    m_effectiveIconNames.clear();
     endResetModel();
 
     if (!model)
@@ -186,7 +197,10 @@ QVariant AppsModel::data(const QModelIndex &index, int role) const
     case AppsModel::DDECategoryRole:
         return sourceData(sourceIndex, DDECategoryRoleName);
     case AppsModel::IconNameRole: {
-        const QString iconName = sourceData(sourceIndex, IconNameRoleName).toString();
+        const QString desktopId = normalizedDesktopId(sourceData(sourceIndex, DesktopIdRoleName).toString());
+        const QString iconName = m_effectiveIconNames.contains(desktopId)
+                ? m_effectiveIconNames.value(desktopId)
+                : sourceData(sourceIndex, IconNameRoleName).toString();
         if (iconName.isEmpty())
             return QStringLiteral("application-x-desktop");
         return QFileInfo(iconName).isAbsolute() ? QUrl::fromLocalFile(iconName).toString() : iconName;
@@ -332,8 +346,12 @@ void AppsModel::insertSourceRows(const QModelIndex &parent, int first, int last)
 
     const int adapterRow = adapterRowForSourceRow(first);
     beginInsertRows({}, adapterRow, adapterRow + insertedRows.size() - 1);
-    for (int offset = 0; offset < insertedRows.size(); ++offset)
+    for (int offset = 0; offset < insertedRows.size(); ++offset) {
+        const QModelIndex sourceIndex = insertedRows.at(offset);
+        const QString desktopId = normalizedDesktopId(sourceData(sourceIndex, DesktopIdRoleName).toString());
         m_rows.insert(adapterRow + offset, insertedRows.at(offset));
+        m_effectiveIconNames.insert(desktopId, sourceData(sourceIndex, IconNameRoleName).toString());
+    }
     endInsertRows();
 }
 
@@ -344,8 +362,9 @@ void AppsModel::beginRemoveSourceRows(const QModelIndex &parent, int first, int 
 
     for (int sourceRow = first; sourceRow <= last; ++sourceRow) {
         const QModelIndex sourceIndex = m_sourceModel->index(sourceRow, 0);
-        AppMgr::instance()->cancelPendingAppItem(
-                AppsModel::normalizedDesktopId(sourceData(sourceIndex, DesktopIdRoleName).toString()));
+        const QString desktopId = AppsModel::normalizedDesktopId(sourceData(sourceIndex, DesktopIdRoleName).toString());
+        AppMgr::instance()->cancelPendingAppItem(desktopId);
+        m_effectiveIconNames.remove(desktopId);
     }
 
     const int adapterFirst = adapterRowForSourceRow(first);
@@ -379,7 +398,9 @@ void AppsModel::updateSourceRows(const QModelIndex &topLeft, const QModelIndex &
 
     const int desktopIdRole = sourceRole(DesktopIdRoleName);
     const int noDisplayRole = sourceRole(NoDisplayRoleName);
+    const int iconNameRole = sourceRole(IconNameRoleName);
     const bool mayChangeMembership = roles.isEmpty() || roles.contains(desktopIdRole) || roles.contains(noDisplayRole);
+    const bool mayChangeIcon = roles.isEmpty() || (iconNameRole >= 0 && roles.contains(iconNameRole));
     const QList<int> targetRoles = mappedRoles(roles);
 
     for (int sourceRow = topLeft.row(); sourceRow <= bottomRight.row(); ++sourceRow) {
@@ -396,30 +417,62 @@ void AppsModel::updateSourceRows(const QModelIndex &topLeft, const QModelIndex &
             const int adapterRow = adapterRowForSourceRow(sourceRow);
             beginInsertRows({}, adapterRow, adapterRow);
             m_rows.insert(adapterRow, persistentSourceIndex);
+            m_effectiveIconNames.insert(desktopId, sourceData(sourceIndex, IconNameRoleName).toString());
             endInsertRows();
             continue;
         }
         if (mayChangeMembership && !accepted && currentRow >= 0) {
             beginRemoveRows({}, currentRow, currentRow);
             m_rows.removeAt(currentRow);
+            m_effectiveIconNames.remove(desktopId);
+            AppMgr::instance()->cancelPendingAppItem(desktopId);
             endRemoveRows();
             continue;
         }
-        if (accepted && currentRow >= 0 && (roles.isEmpty() || !targetRoles.isEmpty()))
-            Q_EMIT dataChanged(index(currentRow, 0), index(currentRow, 0), targetRoles);
+        if (accepted && currentRow >= 0) {
+            QList<int> rowRoles = targetRoles;
+            if (mayChangeIcon) {
+                const QString sourceIconName = sourceData(sourceIndex, IconNameRoleName).toString();
+                const QString effectiveIconName = m_effectiveIconNames.value(desktopId);
+                if (sourceIconName != effectiveIconName || pending) {
+                    if (AppMgr::instance()->waitForIcon(desktopId, sourceIconName)) {
+                        // Keep exposing the previous icon until the new one can
+                        // be resolved, so QML does not cache a fallback image
+                        // under the new icon URL.
+                        rowRoles.removeAll(AppsModel::IconNameRole);
+                    } else {
+                        m_effectiveIconNames.insert(desktopId, sourceIconName);
+                    }
+                }
+            }
+            if (roles.isEmpty() || !rowRoles.isEmpty())
+                Q_EMIT dataChanged(index(currentRow, 0), index(currentRow, 0), rowRoles);
+        }
     }
 }
 
 void AppsModel::rebuildRows()
 {
+    const QHash<QString, QString> oldEffectiveIconNames = m_effectiveIconNames;
     beginResetModel();
     m_rows.clear();
+    m_effectiveIconNames.clear();
     if (m_sourceModel) {
         for (int row = 0; row < m_sourceModel->rowCount(); ++row) {
             const QModelIndex sourceIndex = m_sourceModel->index(row, 0);
             const QString desktopId = AppsModel::normalizedDesktopId(sourceData(sourceIndex, DesktopIdRoleName).toString());
-            if (acceptsSourceIndex(sourceIndex) && !AppMgr::instance()->isPendingAppItem(desktopId))
-                m_rows.append(sourceIndex);
+            if (!acceptsSourceIndex(sourceIndex))
+                continue;
+            const bool pending = AppMgr::instance()->isPendingAppItem(desktopId);
+            const bool wasExisting = oldEffectiveIconNames.contains(desktopId);
+            // A pending new app must stay hidden until its icon is ready. An
+            // existing app with a pending icon update keeps the old icon name.
+            if (pending && !wasExisting)
+                continue;
+            m_rows.append(sourceIndex);
+            m_effectiveIconNames.insert(desktopId,
+                                        wasExisting ? oldEffectiveIconNames.value(desktopId)
+                                                    : sourceData(sourceIndex, IconNameRoleName).toString());
         }
     }
     endResetModel();
