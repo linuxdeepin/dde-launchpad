@@ -295,7 +295,7 @@ Item {
                     border.width: 1
                     border.color: DTK.themeType === ApplicationHelper.LightType ?
                                  Qt.rgba(0, 0, 0, 0.1) : Qt.rgba(1, 1, 1, 0.1)
-                    visible: model.lastLaunchedTime === 0 && model.installedTime !== 0
+                    visible: model.lastLaunchedTime === 0 && model.recentInstallation
                     anchors {
                         right: parent.right
                         verticalCenter: parent.verticalCenter

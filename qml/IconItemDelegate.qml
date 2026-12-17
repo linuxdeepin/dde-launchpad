@@ -338,7 +338,7 @@ Control {
 
             Label {
                 property bool singleRow: font.pixelSize > (isWindowedMode ? Helper.windowed.doubleRowMaxFontSize : Helper.fullscreen.doubleRowMaxFontSize)
-                property bool isNewlyInstalled: model.lastLaunchedTime === 0 && model.installedTime !== 0
+                property bool isNewlyInstalled: model.lastLaunchedTime === 0 && model.recentInstallation
                 id: iconItemLabel
                 visible: !root.isDragHover
                 text: isNewlyInstalled ? ("<font color='#669DFF' size='1' style='text-shadow: 0 0 1px rgba(255,255,255,0.1)'>●</font>&nbsp;&nbsp;" + root.text) : root.text

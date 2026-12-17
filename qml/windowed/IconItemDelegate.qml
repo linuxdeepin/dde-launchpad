@@ -12,36 +12,19 @@ import org.deepin.launchpad 1.0
 
 Control {
     id: root
-    opacity: Drag.active ? 0 : 1
+    opacity: dragging ? 0 : 1
 
+    readonly property bool dragging: mouseArea.drag.active
     property string text: display.startsWith("internal/category/") ? getCategoryName(display.substring(18)) : display
 
     property string iconSource
     property bool dndEnabled: false
+    property bool pinnedBadge: false
 
     Accessible.name: iconItemLabel.text
 
     signal itemClicked()
     signal menuTriggered()
-
-    Drag.dragType: Drag.Automatic
-    // Binding Drag.active to mouseArea.drag.active would make Drag.active read
-    // back the very property it drives (used in opacity/states below), causing a
-    // QML binding loop. Set it imperatively from the MouseArea's drag handler
-    // instead.
-    Drag.active: false
-
-    states: State {
-        name: "dragged";
-        when: mouseArea.drag.active
-        // FIXME: When dragging finished, the position of the item is changed for unknown reason,
-        //        so we use the state to reset the x and y here.
-        PropertyChanges {
-            target: root
-            x: x
-            y: y
-        }
-    }
 
     contentItem: Button {
         id: iconButton
@@ -56,9 +39,13 @@ Control {
             hoverEnabled: false
             enabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            drag.target: root.dndEnabled ? root : null
+            Item { id: dragTarget }
+            drag.target: root.dndEnabled ? dragTarget : null
             drag.onActiveChanged: function () {
-                root.Drag.active = drag.active
+                if (drag.active) {
+                    dndItem.gridDragSource = root
+                    Qt.callLater(dndItem.startGridDrag)
+                }
             }
             onPressed: function (mouse) {
                 if (mouse.button === Qt.LeftButton && root.dndEnabled) {
@@ -138,6 +125,17 @@ Control {
             Accessible.ignored: true
             radius: 8
             button: iconButton
+
+            DciIcon {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: 4
+                name: "fixed"
+                visible: root.pinnedBadge && iconButton.hovered
+                sourceSize: Qt.size(12, 12)
+                palette: DTK.makeIconPalette(root.palette)
+                theme: DTK.toColorType(root.palette.window)
+            }
         }
     }
     background: DebugBounding {

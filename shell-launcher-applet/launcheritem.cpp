@@ -7,6 +7,7 @@
 #include "../launchercontroller.h"
 #include "../desktopintegration.h"
 #include <appsmodel.h>
+#include <usagepreferences.h>
 #include <itemarrangementproxymodel.h>
 #include <blurhashimageprovider.h>
 
@@ -57,6 +58,7 @@ bool LauncherItem::load()
 
     auto &appsModel = AppsModel::instance();
     appsModel.setSourceModel(model);
+    UsagePreferences::instance().setSources(model, folders);
     appsModel.setReady(applet->property("appModelReady").toBool());
     appsModel.setDdeCategories(applet->property("ddeCategories").toMap());
     connect(applet, SIGNAL(appModelReadyChanged(bool)), &appsModel, SLOT(setReady(bool)));

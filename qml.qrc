@@ -12,6 +12,9 @@
         <file alias="shutdown.dci">images/launcher_power.dci</file>
         <file alias="arrange.dci">images/arrange.dci</file>
         <file alias="classify.dci">images/classify.dci</file>
+        <file alias="more.dci">images/more.dci</file>
+        <file alias="fixed.dci">images/fixed.dci</file>
+        <file alias="picture_fixed.dci">images/picture_fixed.dci</file>
         <file alias="name.dci">images/name.dci</file>
     </qresource>
 </RCC>

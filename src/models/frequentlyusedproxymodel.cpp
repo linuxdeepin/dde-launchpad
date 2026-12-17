@@ -4,6 +4,7 @@
 
 #include "frequentlyusedproxymodel.h"
 #include "appsmodel.h"
+#include "usagepreferences.h"
 
 #include <QDebug>
 #include <DConfig>
@@ -15,6 +16,9 @@ DCORE_USE_NAMESPACE
 
 FrequentlyUsedProxyModel::FrequentlyUsedProxyModel(QObject *parent)
     : QSortFilterProxyModel(parent)
+    , m_desktopIdRole(AppsModel::DesktopIdRole)
+    , m_launchedTimesRole(AppsModel::LaunchedTimesRole)
+    , m_lastLaunchedTimeRole(AppsModel::LastLaunchedTimeRole)
 {
     QScopedPointer<DConfig> dconfig(DConfig::create("org.deepin.dde.shell", "org.deepin.ds.launchpad"));
     // lower priority is higher.
@@ -22,6 +26,7 @@ FrequentlyUsedProxyModel::FrequentlyUsedProxyModel(QObject *parent)
     qCDebug(logModels) << "Fetched frequentlyUsed app list by DConfig" << m_frequentlyUsedAppIdList;
     std::reverse(m_frequentlyUsedAppIdList.begin(), m_frequentlyUsedAppIdList.end());
 
+    connect(&UsagePreferences::instance(), &UsagePreferences::changed, this, &FrequentlyUsedProxyModel::invalidate);
     connect(this, &QAbstractProxyModel::sourceModelChanged, this, [=](){
         sort(0, Qt::DescendingOrder);
     });
@@ -32,14 +37,24 @@ FrequentlyUsedProxyModel::FrequentlyUsedProxyModel(QObject *parent)
 bool FrequentlyUsedProxyModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
 {
     QModelIndex modelIndex = this->sourceModel()->index(sourceRow, 0, sourceParent);
-    if (inRecentlyInstalledModel(modelIndex))
-        return false;
-
-    return true;
+    const auto &preferences = UsagePreferences::instance();
+    const auto id = modelIndex.data(m_desktopIdRole).toString();
+    return preferences.pinned().contains(id)
+            || (preferences.canRecommend(id) && !inRecentlyInstalledModel(modelIndex));
 }
 
 bool FrequentlyUsedProxyModel::lessThan(const QModelIndex &sourceLeft, const QModelIndex &sourceRight) const
 {
+    const auto &pins = UsagePreferences::instance().pinned();
+    if (!pins.isEmpty()) {
+        const auto leftPin = pins.indexOf(sourceLeft.data(m_desktopIdRole).toString());
+        const auto rightPin = pins.indexOf(sourceRight.data(m_desktopIdRole).toString());
+        if (leftPin >= 0 || rightPin >= 0) {
+            if (leftPin < 0 || rightPin < 0)
+                return leftPin < 0;
+            return leftPin > rightPin; // The proxy sorts descending.
+        }
+    }
     const auto leftLaunchedTimes = sourceLeft.data(m_launchedTimesRole).toLongLong();
     const auto rightLaunchedTimes = sourceRight.data(m_launchedTimesRole).toLongLong();
 
@@ -77,6 +92,7 @@ void FrequentlyUsedProxyModel::setRecentlyInstalledModel(QAbstractItemModel *new
         { SIGNAL(rowsInserted(QModelIndex,int,int)), SLOT(invalidate()) },
         { SIGNAL(rowsRemoved(QModelIndex,int,int)), SLOT(invalidate()) },
         { SIGNAL(layoutChanged()), SLOT(invalidate()) },
+        { SIGNAL(modelReset()), SLOT(invalidate()) },
     };
 
     if (m_recentlyInstalledModel) {

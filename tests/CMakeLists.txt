@@ -49,9 +49,9 @@ endif()
 
 add_library(launchpad-test-models OBJECT
     ${CMAKE_SOURCE_DIR}/src/models/appsmodel.cpp
+    ${CMAKE_SOURCE_DIR}/src/models/usagepreferences.cpp
     ${CMAKE_SOURCE_DIR}/src/models/categorizedsortproxymodel.cpp
     ${CMAKE_SOURCE_DIR}/src/models/countlimitproxymodel.cpp
-    ${CMAKE_SOURCE_DIR}/src/models/favoritedproxymodel.cpp
     ${CMAKE_SOURCE_DIR}/src/models/freesortproxymodel.cpp
     ${CMAKE_SOURCE_DIR}/src/models/frequentlyusedproxymodel.cpp
     ${CMAKE_SOURCE_DIR}/src/models/itemarrangementproxymodel.cpp
@@ -143,7 +143,6 @@ launchpad_add_tests(
     multipagesortfilterproxymodeltest
     categoryutilstest
     blurhashtest
-    favoritedproxymodeltest
     frequentlyusedproxymodeltest
     itemarrangementproxymodeltest
     iconutilstest

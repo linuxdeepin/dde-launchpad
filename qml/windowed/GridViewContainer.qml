@@ -44,6 +44,10 @@ FocusScope {
         return gridView.itemAt(point.x, point.y)
     }
 
+    function itemAtIndex(index) {
+        return gridView.itemAtIndex(index)
+    }
+
     function indexAt(x, y) {
         let point = mapToItem(gridView, x, y)
         return gridView.indexAt(point.x, point.y)

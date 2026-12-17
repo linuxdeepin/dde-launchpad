@@ -39,6 +39,7 @@ public:
         IsAutoStartRole,
         VendorRole,
         GenericNameRole,
+        RecentInstallationRole,
         TransliteratedRole = 0x1000,
         AllTransliteratedRole,
         ProxyModelExtendedRole = 0x10000
@@ -63,6 +64,7 @@ public:
     QModelIndex indexFromAppId(const QString &appId) const;
     QModelIndex indexFromDesktopId(const QString &desktopId) const;
     bool ready() const;
+    static bool isRecentInstallation(qint64 installedTime);
     QVariantMap ddeCategories() const;
 
     // Convert a raw app ID to a desktop file ID, even when the app ID ends in .desktop.
@@ -95,10 +97,12 @@ private:
     bool acceptsSourceIndex(const QModelIndex &sourceIndex) const;
     bool shouldDelaySourceIndex(const QModelIndex &sourceIndex) const;
     void updateIconData();
+    void scheduleInstallExpiry();
 
     QStringList m_excludedAppIdList;
     Dtk::Core::DFileWatcherManager *m_iconCacheWatcher = nullptr;
     QTimer *m_iconUpdateTimer = nullptr;
+    QTimer *m_expiryTimer = nullptr;
     QPointer<QAbstractItemModel> m_sourceModel;
     QList<QPersistentModelIndex> m_rows;
     QList<QMetaObject::Connection> m_sourceConnections;

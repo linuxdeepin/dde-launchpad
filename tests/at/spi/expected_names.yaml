@@ -7,49 +7,70 @@ qml_elements:
   accessible_role: ''
   source_file: qml/AppItemMenu.qml
   parent_type: ''
-  line: 45
+  line: 46
 - element_type: MenuItem
-  id: pinToTopMenu
+  id: moveToTopMenu
   accessible_id: AppItemMenu_MenuItem
   accessible_role: ''
   source_file: qml/AppItemMenu.qml
   parent_type: ''
-  line: 67
-- element_type: MenuItem
-  id: ''
-  accessible_id: AppItemMenu_MenuItem
-  accessible_role: ''
-  source_file: qml/AppItemMenu.qml
-  parent_type: ''
-  line: 99
+  line: 56
 - element_type: MenuItem
   id: ''
   accessible_id: AppItemMenu_MenuItem
   accessible_role: ''
   source_file: qml/AppItemMenu.qml
   parent_type: ''
-  line: 112
+  line: 68
 - element_type: MenuItem
   id: ''
   accessible_id: AppItemMenu_MenuItem
   accessible_role: ''
   source_file: qml/AppItemMenu.qml
   parent_type: ''
-  line: 126
+  line: 81
 - element_type: MenuItem
   id: ''
   accessible_id: AppItemMenu_MenuItem
   accessible_role: ''
   source_file: qml/AppItemMenu.qml
   parent_type: ''
-  line: 142
+  line: 95
 - element_type: MenuItem
   id: ''
   accessible_id: AppItemMenu_MenuItem
   accessible_role: ''
   source_file: qml/AppItemMenu.qml
   parent_type: ''
-  line: 155
+  line: 101
+- element_type: MenuItem
+  id: ''
+  accessible_id: AppItemMenu_MenuItem
+  accessible_role: ''
+  source_file: qml/AppItemMenu.qml
+  parent_type: ''
+  line: 110
+- element_type: MenuItem
+  id: ''
+  accessible_id: AppItemMenu_MenuItem
+  accessible_role: ''
+  source_file: qml/AppItemMenu.qml
+  parent_type: ''
+  line: 120
+- element_type: MenuItem
+  id: ''
+  accessible_id: AppItemMenu_MenuItem
+  accessible_role: ''
+  source_file: qml/AppItemMenu.qml
+  parent_type: ''
+  line: 136
+- element_type: MenuItem
+  id: ''
+  accessible_id: AppItemMenu_MenuItem
+  accessible_role: ''
+  source_file: qml/AppItemMenu.qml
+  parent_type: ''
+  line: 149
 - element_type: Switch
   id: ''
   accessible_id: DebugDialog_Switch
