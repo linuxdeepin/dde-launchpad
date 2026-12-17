@@ -57,6 +57,22 @@
         <source>Uninstall</source>
         <translation>卸載</translation>
     </message>
+    <message>
+        <source>Unpin from Frequently Used</source>
+        <translation>從常用取消固定</translation>
+    </message>
+    <message>
+        <source>Pin to Frequently Used</source>
+        <translation>固定到常用</translation>
+    </message>
+    <message>
+        <source>Don&apos;t Recommend</source>
+        <translation>不再推薦</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
 </context>
 <context>
     <name>BottomBar</name>
@@ -89,6 +105,18 @@
     <message>
         <source>Frequently Used</source>
         <translation>我的常用</translation>
+    </message>
+    <message>
+        <source>Auto-add Recommended Apps</source>
+        <translation>自動補充常用應用</translation>
+    </message>
+    <message>
+        <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
+        <translation>已開啟，固定應用未佔滿首屏時將自動補充</translation>
+    </message>
+    <message>
+        <source>Pin apps from the app list to Frequently Used</source>
+        <translation>可從應用列表中固定常用應用</translation>
     </message>
 </context>
 <context>
