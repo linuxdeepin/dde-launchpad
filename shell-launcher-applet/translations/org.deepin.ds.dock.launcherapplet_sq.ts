@@ -59,7 +59,7 @@
     </message>
     <message>
         <source>Unpin from Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Hiqe nga të Përdorur Shpesh</translation>
     </message>
     <message>
         <source>Pin to Frequently Used</source>
