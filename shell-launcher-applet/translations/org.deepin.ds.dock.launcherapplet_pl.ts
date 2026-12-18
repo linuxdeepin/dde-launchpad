@@ -59,19 +59,19 @@
     </message>
     <message>
         <source>Unpin from Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Odepnij z sekcji Często używane</translation>
     </message>
     <message>
         <source>Pin to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Przypnij do sekcji Często używane</translation>
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
-        <translation type="unfinished"/>
+        <translation>Nie polecaj</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"/>
+        <translation>Usuń</translation>
     </message>
 </context>
 <context>
@@ -108,15 +108,15 @@
     </message>
     <message>
         <source>Auto-add Recommended Apps</source>
-        <translation type="unfinished"/>
+        <translation>Automatycznie dodawaj polecane aplikacje</translation>
     </message>
     <message>
         <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
-        <translation type="unfinished"/>
+        <translation>Włączono. Polecane aplikacje wypełnią pustą przestrzeń na pierwszym ekranie.</translation>
     </message>
     <message>
         <source>Pin apps from the app list to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Przypnij aplikacje z listy do Często używanych</translation>
     </message>
 </context>
 <context>
