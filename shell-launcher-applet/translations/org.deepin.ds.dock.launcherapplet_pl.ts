@@ -63,7 +63,7 @@
     </message>
     <message>
         <source>Pin to Frequently Used</source>
-        <translation>Przypnij do często używane</translation>
+        <translation>Przypnij do Często używane</translation>
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
