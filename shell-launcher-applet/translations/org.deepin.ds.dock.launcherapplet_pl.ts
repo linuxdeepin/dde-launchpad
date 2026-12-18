@@ -59,11 +59,11 @@
     </message>
     <message>
         <source>Unpin from Frequently Used</source>
-        <translation>Odepnij z często używane</translation>
+        <translation>Odepnij z Często używane</translation>
     </message>
     <message>
         <source>Pin to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Przypnij do często używane</translation>
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
