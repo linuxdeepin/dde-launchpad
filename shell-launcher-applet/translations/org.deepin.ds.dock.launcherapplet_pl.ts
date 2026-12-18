@@ -116,7 +116,7 @@
     </message>
     <message>
         <source>Pin apps from the app list to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Przypnij aplikacje z listy do Często używanych</translation>
     </message>
 </context>
 <context>
