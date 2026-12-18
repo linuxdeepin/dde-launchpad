@@ -112,7 +112,7 @@
     </message>
     <message>
         <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
-        <translation type="unfinished"/>
+        <translation>Włączono. Polecane aplikacje wypełnią pozostałą przestrzeń na pierwszym ekranie.</translation>
     </message>
     <message>
         <source>Pin apps from the app list to Frequently Used</source>
