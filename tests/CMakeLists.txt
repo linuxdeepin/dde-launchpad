@@ -218,3 +218,13 @@ add_custom_target(coverage
     COMMENT "Run all tests and generate coverage report"
     VERBATIM
 )
+
+find_program(DBUS_RUN_SESSION dbus-run-session)
+if(DBUS_RUN_SESSION)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets)
+    add_executable(launcherhosttest launcherhosttest.cpp)
+    target_link_libraries(launcherhosttest PRIVATE launchpadcommon Qt6::Widgets Qt6::Test)
+    target_compile_definitions(launcherhosttest PRIVATE
+        HOST_DIR="${CMAKE_SOURCE_DIR}/shell-launcher-applet/package")
+    add_test(NAME launcher_host_multiscreen COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:launcherhosttest>)
+endif()

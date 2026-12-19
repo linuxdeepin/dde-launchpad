@@ -20,4 +20,5 @@ PACKAGE org.deepin.ds.dock.launcherapplet
 QML_FILES
     ${QML_FILES_NEED_TRANSLATION}
     ${CMAKE_CURRENT_LIST_DIR}/package/launcheritem.qml
+    ${CMAKE_CURRENT_LIST_DIR}/package/LauncherHost.qml
 )
