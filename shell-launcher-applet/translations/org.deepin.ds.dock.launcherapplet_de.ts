@@ -174,7 +174,7 @@
     </message>
     <message>
         <source>Are you sure you want to uninstall &quot;%1&quot;?</source>
-        <translation type="unfinished"/>
+        <translation>Sind Sie sicher, dass Sie &quot;%1&quot; deinstallieren möchten?</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -246,7 +246,7 @@
     <name>launcheritem</name>
     <message>
         <source>Internet</source>
-        <translation type="unfinished"/>
+        <translation>Internet</translation>
     </message>
     <message>
         <source>Chat</source>
