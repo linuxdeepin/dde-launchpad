@@ -67,11 +67,11 @@
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
-        <translation type="unfinished"/>
+        <translation>Nicht empfehlen</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"/>
+        <translation>Entfernen</translation>
     </message>
 </context>
 <context>
