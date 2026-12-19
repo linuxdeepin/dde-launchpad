@@ -18,6 +18,7 @@ import 'windowed' as WindowedLaunchpad
 InputEventItem {
     anchors.fill: parent
     objectName: "FullscreenFrame-InputEventItem"
+    property var sourceDockWindow: null
     inputMethodSource: searchEdit
     focus: true
 
@@ -113,8 +114,8 @@ InputEventItem {
 
         readonly property bool isHorizontalDock: DesktopIntegration.dockPosition === Qt.UpArrow || DesktopIntegration.dockPosition === Qt.DownArrow
         readonly property int dockSpacing: {
-            var dock = DS.applet("org.deepin.ds.dock")
-            return isHorizontalDock ? dock.rootObject.height : dock.rootObject.width 
+            const window = sourceDockWindow || DS.applet("org.deepin.ds.dock")?.rootObject
+            return !window ? 0 : isHorizontalDock ? window.height : window.width
         }
         leftPadding: (DesktopIntegration.dockPosition === Qt.LeftArrow ? dockSpacing : 0)
         rightPadding: (DesktopIntegration.dockPosition === Qt.RightArrow ? dockSpacing : 0)
