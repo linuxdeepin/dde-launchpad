@@ -12,15 +12,20 @@ namespace dock {
 class LauncherService : public DS_NAMESPACE::DAppletService
 {
     Q_OBJECT
+    Q_PROPERTY(QObject *folderApplicationBackend READ folderApplicationBackend CONSTANT)
+    Q_PROPERTY(QString activePanelId MEMBER m_activePanelId NOTIFY activePanelIdChanged)
 public:
     using DAppletService::DAppletService;
     bool load() override;
     bool init() override;
     void destroy() override;
-    Q_PROPERTY(QObject *folderApplicationBackend READ folderApplicationBackend CONSTANT)
     QObject *folderApplicationBackend() const;
 
+Q_SIGNALS:
+    void activePanelIdChanged();
+
 private:
+    QString m_activePanelId;
     bool m_registered = false;
 };
 

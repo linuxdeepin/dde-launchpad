@@ -8,7 +8,6 @@
 #include <QRect>
 #include <QStandardPaths>
 #include <QtQml/qqml.h>
-#include <QtQml/qqmlengine.h>
 #include <AppStreamQt/pool.h>
 
 class AppWiz;
@@ -40,7 +39,6 @@ public:
     {
         Q_UNUSED(qmlEngine)
         Q_UNUSED(jsEngine)
-        QQmlEngine::setObjectOwnership(&instance(), QQmlEngine::CppOwnership);
         return &instance();
     }
 

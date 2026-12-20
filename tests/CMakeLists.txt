@@ -219,10 +219,13 @@ add_custom_target(coverage
     VERBATIM
 )
 
+find_program(DDE_SHELL_EXECUTABLE dde-shell)
 find_program(DBUS_RUN_SESSION dbus-run-session)
-if(DBUS_RUN_SESSION)
-    find_package(Qt6 REQUIRED COMPONENTS Widgets)
-    add_executable(launcherhosttest launcherhosttest.cpp)
-    target_link_libraries(launcherhosttest PRIVATE launchpadcommon Qt6::Widgets Qt6::Test)
-    add_test(NAME launcher_host_multiscreen COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:launcherhosttest>)
+find_program(GDBUS gdbus)
+find_program(PYTHON3 python3)
+if(DDE_SHELL_EXECUTABLE AND DBUS_RUN_SESSION AND GDBUS AND PYTHON3)
+    add_test(NAME launcher_multiscreen
+        COMMAND ${DBUS_RUN_SESSION} -- ${PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/launcher_multiscreen.py
+                ${CMAKE_BINARY_DIR} ${DDE_SHELL_EXECUTABLE})
+    set_tests_properties(launcher_multiscreen PROPERTIES TIMEOUT 20)
 endif()

@@ -17,6 +17,7 @@
 #include <applet.h>
 #include <appletbridge.h>
 #include <qmlengine.h>
+
 DS_USE_NAMESPACE
 namespace {
 Q_LOGGING_CATEGORY(logApplet, "org.deepin.dde.launchpad.applet")
@@ -72,6 +73,11 @@ bool LauncherService::init()
     if (!engine->imageProvider("blurhash"))
         engine->addImageProvider("blurhash", new BlurhashImageProvider);
     auto &controller = LauncherController::instance();
+    // A D-Bus request can arrive while the dock has no launcher entries.
+    connect(&controller, &LauncherController::Shown, this, [this] {
+        if (m_activePanelId.isEmpty())
+            LauncherController::instance().setVisible(false);
+    }, Qt::QueuedConnection);
     auto connection = QDBusConnection::sessionBus();
     if (connection.isConnected()) {
         if (!connection.registerObject("/org/deepin/dde/Launcher1", &controller))

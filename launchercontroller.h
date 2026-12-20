@@ -5,7 +5,6 @@
 #pragma once
 
 #include <QtQml/qqml.h>
-#include <QtQml/qqmlengine.h>
 #include <QCommandLineOption>
 #include <QFont>
 #include <QObject>
@@ -37,7 +36,6 @@ public:
     {
         Q_UNUSED(qmlEngine)
         Q_UNUSED(jsEngine)
-        QQmlEngine::setObjectOwnership(&instance(), QQmlEngine::CppOwnership);
         return &instance();
     }
 
