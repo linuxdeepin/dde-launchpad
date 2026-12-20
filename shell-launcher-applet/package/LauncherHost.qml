@@ -19,39 +19,9 @@ import org.deepin.launchpad.windowed 1.0
 
 Item {
     id: launcher
-    required property var sourceButton
-    signal shown(var frame)
-    readonly property var dockWindow: sourceButton ? sourceButton.dockWindow : null
-    readonly property point itemPos: sourceButton ? sourceButton.itemPos : Qt.point(0, 0)
-    readonly property bool opened: !!dockWindow && LauncherController.visible
-    onDockWindowChanged: if (opened) Qt.callLater(activateSource)
-    onSourceButtonChanged: {
-        if (opened)
-            Qt.callLater(activateSource)
-    }
-    function activateSource() {
-        if (!opened)
-            return
-        const frame = LauncherController.currentFrame === "WindowedFrame" ? windowedModeLauncher : fullscreenFrame
-        if (Qt.platform.pluginName !== "wayland") {
-            const screen = dockWindow.screen
-            if (frame === fullscreenFrame) {
-                frame.x = screen.virtualX
-                frame.y = screen.virtualY
-                frame.width = screen.width
-                frame.height = screen.height
-            } else {
-                const direction = frame.dockPosition
-                frame.x = screen.virtualX + (frame.dockIsHorizontal ? frame.iconAlignOffset
-                    : direction === Qt.RightArrow ? screen.width - frame.width - frame.dockExclusion : frame.dockExclusion)
-                frame.y = screen.virtualY + (!frame.dockIsHorizontal ? frame.iconAlignOffset
-                    : direction === Qt.DownArrow ? screen.height - frame.height - frame.dockExclusion : frame.dockExclusion)
-            }
-        }
-        frame.requestActivate()
-        if (frame.visible)
-            shown(frame)
-    }
+    required property var action
+    readonly property bool opened: !!action.currentPanel && action.opened
+    readonly property var currentFrame: action.fullscreen ? fullscreenFrame : windowedModeLauncher
 
     function decrementPageIndex(pages) {
         if (pages.currentIndex === 0 && pages.count > 1) {
@@ -138,7 +108,6 @@ Item {
     property var fullscreenFrame: ApplicationWindow {
         objectName: "FullscreenFrameApplicationWindow"
         title: "org.deepin.ds.launchpad.fullscreen"
-        screen: launcher.dockWindow ? launcher.dockWindow.screen : null
         visible: launcher.opened && (LauncherController.currentFrame !== "WindowedFrame")
         // Set transparent on kwin will cause abnormal rounded corners in FolderPopup, Bug: 10219
         color: DesktopIntegration.isTreeLand() ? "transparent" : palette.window
@@ -165,7 +134,6 @@ Item {
 
         onVisibleChanged: {
             if (visible) {
-                Qt.callLater(launcher.activateSource)
                 LauncherController.closeAllPopups()
             }
         }
@@ -188,7 +156,7 @@ Item {
             anchors.fill: parent
             focus: true
             sourceComponent: FullscreenFrame {
-                sourceDockWindow: launcher.dockWindow
+                panelThickness: launcher.action.thickness
                 Accessible.id: "launcheritem_Pane"
                 objectName: "Loader_FullscreenFrame"
             }
@@ -219,57 +187,13 @@ Item {
 
         objectName: "WindowedFrameApplicationWindow"
         title: "dde-shell/launchpad"
-        screen: launcher.dockWindow ? launcher.dockWindow.screen : null
         visible: launcher.opened && (LauncherController.currentFrame === "WindowedFrame")
         width: 610
         height: 480
         transientParent: null
         color: "transparent"
 
-        readonly property int dockPosition: DesktopIntegration.dockPosition
-        readonly property bool dockIsHorizontal: dockPosition === Qt.UpArrow || dockPosition === Qt.DownArrow
         readonly property bool isDarkTheme: D.DTK.themeType === D.ApplicationHelper.DarkType
-        readonly property int dockThickness: !launcher.dockWindow ? 0 : dockIsHorizontal ? launcher.dockWindow.height
-                                                             : launcher.dockWindow.width
-        readonly property int dockEdgeMargin: {
-            if (!launcher.dockWindow) return 0
-            const layer = launcher.dockWindow.DLayerShellWindow
-            // The dock only sets a margin on its anchored edge.
-            return dockIsHorizontal ? layer.topMargin + layer.bottomMargin
-                                    : layer.leftMargin + layer.rightMargin
-        }
-        readonly property int dockReservedZone: launcher.dockWindow && DesktopIntegration.isTreeLand() ? launcher.dockWindow.DLayerShellWindow.exclusionZone : 0
-
-        readonly property int dockExclusion: DesktopIntegration.dockSpacing
-                                              + Math.max(0, dockThickness + dockEdgeMargin - dockReservedZone)
-        readonly property int iconAlignOffset: {
-            if (!launcher.dockWindow) return 0
-            const screenLength = dockIsHorizontal ? Screen.width : Screen.height
-            const dockLength = dockIsHorizontal ? launcher.dockWindow.width : launcher.dockWindow.height
-            // Convert the dock-local icon position to a screen-relative offset.
-            const iconOffset = (screenLength - dockLength) / 2 + (dockIsHorizontal ? itemPos.x : itemPos.y)
-            return Math.max(DesktopIntegration.dockSpacing,
-                Math.min(iconOffset, screenLength - (dockIsHorizontal ? width : height) - DesktopIntegration.dockSpacing))
-        }
-
-        DLayerShellWindow.anchors: {
-            switch (dockPosition) {
-            case Qt.RightArrow:
-                return DLayerShellWindow.AnchorRight | DLayerShellWindow.AnchorTop
-            case Qt.DownArrow:
-                return DLayerShellWindow.AnchorBottom | DLayerShellWindow.AnchorLeft
-            case Qt.UpArrow:
-            case Qt.LeftArrow:
-            default:
-                return DLayerShellWindow.AnchorTop | DLayerShellWindow.AnchorLeft
-            }
-        }
-        DLayerShellWindow.topMargin: dockPosition === Qt.UpArrow ? dockExclusion
-                                                                 : (dockIsHorizontal ? 0 : iconAlignOffset)
-        DLayerShellWindow.leftMargin: dockPosition === Qt.LeftArrow ? dockExclusion
-                                                                   : (dockIsHorizontal ? iconAlignOffset : 0)
-        DLayerShellWindow.rightMargin: dockPosition === Qt.RightArrow ? dockExclusion : 0
-        DLayerShellWindow.bottomMargin: dockPosition === Qt.DownArrow ? dockExclusion : 0
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.scope: "dde-shell/quick-launchpad"
 
@@ -317,7 +241,6 @@ Item {
 
         onVisibleChanged: {
             if (visible) {
-                Qt.callLater(launcher.activateSource)
                 LauncherController.closeAllPopups()
             }
         }

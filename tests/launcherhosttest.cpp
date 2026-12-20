@@ -29,23 +29,25 @@ private Q_SLOTS:
                 Window { id: second; x: 1920; y: 650; width: 1280; height: 70; screen: Qt.application.screens[1] }
                 Item {
                     id: a
-                    property Window dockWindow: first
-                    readonly property var output: dockWindow.screen
+                    property Window rootObject: first
+                    readonly property var dockScreen: rootObject.screen
+                    property int position: 2
                     property bool primary: true
                     property point itemPos: Qt.point(10, 10)
                 }
                 Item {
                     id: b
-                    property Window dockWindow: second
-                    readonly property var output: dockWindow.screen
+                    property Window rootObject: second
+                    readonly property var dockScreen: rootObject.screen
+                    property int position: 2
                     property bool primary: false
                     property point itemPos: Qt.point(10, 10)
                 }
                 Component.onCompleted: {
-                    service.attach(a)
-                    service.attach(b)
+                    service.attach(a, a)
+                    service.attach(b, b)
                 }
-                property string last: service.lastScreen ? service.lastScreen.name : ""
+                property string last: service.lastOutput ? service.lastOutput.name : ""
                 function clickSecond() { service.toggle(b) }
                 function removeSecond() { service.detach(b) }
             })", QUrl::fromLocalFile(QStringLiteral(HOST_DIR "/test.qml")));
@@ -76,6 +78,10 @@ private Q_SLOTS:
         QTRY_COMPARE(frame->screen(), qApp->screens().last());
         QVERIFY(QMetaObject::invokeMethod(button.data(), "removeSecond"));
         QTRY_VERIFY(windows().isEmpty());
+        // A late click from a retired panel must not open the primary panel.
+        QVERIFY(QMetaObject::invokeMethod(button.data(), "clickSecond"));
+        QVERIFY(windows().isEmpty());
+        QVERIFY(!controller.visible());
         controller.setVisible(true);
         QTRY_COMPARE(windows(), QList<QWindow *>{frame});
         QTRY_COMPARE(frame->screen(), qApp->screens().first());
