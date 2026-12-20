@@ -19,10 +19,45 @@ import org.deepin.launchpad.windowed 1.0
 
 Item {
     id: launcher
-    required property QtObject currentButton
+    required property QtObject coordinator
+    required property Item anchorItem
+    required property bool primary
+    required property string screenName
+    required property int dockSize
     readonly property bool fullscreen: LauncherController.currentFrame !== "WindowedFrame"
-    readonly property bool opened: !!currentButton && LauncherController.visible
-    readonly property var currentFrame: fullscreen ? fullscreenFrame : windowedModeLauncher
+    readonly property bool opened: !!coordinator && coordinator.currentHost === launcher && coordinator.opened
+    readonly property Window currentFrame: fullscreen ? fullscreenFrame : windowedModeLauncher
+
+    Component.onCompleted: coordinator.attach(launcher)
+    Component.onDestruction: detach()
+
+    function detach() {
+        if (coordinator)
+            coordinator.detach(launcher)
+    }
+
+    function toggle() {
+        if (opened)
+            LauncherController.visible = false
+        else if (coordinator)
+            coordinator.show(launcher)
+    }
+
+    function activate() {
+        if (!opened || !currentFrame?.visible)
+            return
+        currentFrame.requestActivate()
+        rememberScreen()
+    }
+
+    function rememberScreen() {
+        if (opened && currentFrame?.visible && screenName && currentFrame.screen?.name === screenName) {
+            coordinator.lastScreen = screenName
+            LauncherController.currentScreen = screenName
+        }
+    }
+
+    onScreenNameChanged: Qt.callLater(rememberScreen)
 
     function decrementPageIndex(pages) {
         if (pages.currentIndex === 0 && pages.count > 1) {
@@ -109,7 +144,7 @@ Item {
     property var fullscreenFrame: ApplicationWindow {
         objectName: "FullscreenFrameApplicationWindow"
         title: "org.deepin.ds.launchpad.fullscreen"
-        visible: launcher.opened && (LauncherController.currentFrame !== "WindowedFrame")
+        visible: launcher.opened && launcher.fullscreen
         // Set transparent on kwin will cause abnormal rounded corners in FolderPopup, Bug: 10219
         color: DesktopIntegration.isTreeLand() ? "transparent" : palette.window
         transientParent: null
@@ -119,6 +154,7 @@ Item {
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.exclusionZone: -1
         DLayerShellWindow.scope: "dde-shell/launchpad"
+        PanelWindow.anchorItem: launcher.anchorItem
 
         flags: {
             if (DebugHelper.useRegularWindow) return Qt.Window
@@ -133,14 +169,16 @@ Item {
         DWindow.themeType: ApplicationHelper.DarkType
         DWindow.windowStartUpEffect: PlatformHandle.EffectOut
 
+        onScreenChanged: Qt.callLater(launcher.rememberScreen)
         onVisibleChanged: {
             if (visible) {
+                Qt.callLater(launcher.activate)
                 LauncherController.closeAllPopups()
             }
         }
 
         onActiveChanged: {
-            if (!visible) return
+            if (!visible || !launcher.opened) return
             if (LauncherController.currentFrame !== "FullscreenFrame") {
                 return
             }
@@ -157,7 +195,7 @@ Item {
             anchors.fill: parent
             focus: true
             sourceComponent: FullscreenFrame {
-                panelThickness: launcher.currentButton?.dockSize ?? 0
+                panelThickness: launcher.dockSize
                 Accessible.id: "launcheritem_Pane"
                 objectName: "Loader_FullscreenFrame"
             }
@@ -188,7 +226,7 @@ Item {
 
         objectName: "WindowedFrameApplicationWindow"
         title: "dde-shell/launchpad"
-        visible: launcher.opened && (LauncherController.currentFrame === "WindowedFrame")
+        visible: launcher.opened && !launcher.fullscreen
         width: 610
         height: 480
         transientParent: null
@@ -197,6 +235,8 @@ Item {
         readonly property bool isDarkTheme: D.DTK.themeType === D.ApplicationHelper.DarkType
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.scope: "dde-shell/quick-launchpad"
+        PanelWindow.anchorItem: launcher.anchorItem
+        PanelWindow.spacing: DesktopIntegration.dockSpacing
 
         flags: Qt.Window | Qt.FramelessWindowHint
         DWindow.themeType: D.DTK.themeType
@@ -240,14 +280,16 @@ Item {
             anchors.fill: parent
         }
 
+        onScreenChanged: Qt.callLater(launcher.rememberScreen)
         onVisibleChanged: {
             if (visible) {
+                Qt.callLater(launcher.activate)
                 LauncherController.closeAllPopups()
             }
         }
 
         onActiveChanged: {
-            if (!visible) return
+            if (!visible || !launcher.opened) return
             if (LauncherController.currentFrame !== "WindowedFrame")
                 return
             if (active) {
@@ -258,7 +300,7 @@ Item {
         }
 
         onClosing: {
-            if (LauncherController.currentFrame === "WindowedFrame")
+            if (launcher.opened && !launcher.fullscreen)
                 LauncherController.visible = false
         }
     }

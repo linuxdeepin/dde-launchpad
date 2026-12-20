@@ -95,6 +95,7 @@ InputEventItem {
 
         Shortcut {
             context: Qt.ApplicationShortcut
+            enabled: !!baseLayer.Window.window?.visible
             sequences: [StandardKey.HelpContents, "F1"]
             onActivated: LauncherController.showHelp()
             onActivatedAmbiguously: LauncherController.showHelp()
@@ -102,12 +103,14 @@ InputEventItem {
 
         Shortcut {
             context: Qt.ApplicationShortcut
+            enabled: !!baseLayer.Window.window?.visible
             sequences: ["Ctrl++", "Ctrl+="]
             onActivated: baseLayer.increaseIconScale()
         }
 
         Shortcut {
             context: Qt.ApplicationShortcut
+            enabled: !!baseLayer.Window.window?.visible
             sequences: ["Ctrl+-"]
             onActivated: baseLayer.decreaseIconScale()
         }
@@ -906,12 +909,12 @@ InputEventItem {
         }
 
         Connections {
-            target: LauncherController
+            target: baseLayer.Window.window
             function onVisibleChanged() {
-                if (LauncherController.visible) {
+                if (baseLayer.Window.window?.visible) {
                     baseLayer.forceActiveFocus()
                     Qt.callLater(() => {
-                        if (!baseLayer.activeFocus) {
+                        if (baseLayer.Window.window?.visible && !baseLayer.activeFocus) {
                             console.warn("[LaunchpadFocus] FullscreenFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
                         }
                     })
@@ -927,6 +930,9 @@ InputEventItem {
                 // reset(remove) keyboard focus
                 baseLayer.focus = true
             }
+        }
+        Connections {
+            target: LauncherController
             function onCurrentFrameChanged() {
                 if (LauncherController.currentFrame === "FullscreenFrame") {
                     listviewPage.changedByNonKeyboard = true

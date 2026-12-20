@@ -25,55 +25,40 @@ AppletItem {
     implicitWidth: useColumnLayout ? Panel.dockSize : Panel.itemMaxSize * 0.8
     implicitHeight: useColumnLayout ? Panel.itemMaxSize * 0.8 : Panel.dockSize
 
-    readonly property bool primary: Panel.primary
-    readonly property string screenName: Panel.screenName
-    readonly property int dockSize: Panel.dockSize
-    readonly property var positionPopup: Panel.requestPopupPosition.bind(Panel)
-    property var trigger
-    readonly property var coordinator: Applet.service.rootObject
-    readonly property bool launcherActive: !!coordinator && coordinator.opened && coordinator.currentButton === launcher
+    LauncherHost {
+        id: host
+        coordinator: Applet.service.rootObject
+        anchorItem: icon
+        primary: Panel.primary
+        screenName: Panel.screenName
+        dockSize: Panel.dockSize
+    }
 
     Binding {
         target: Panel
         property: "launcherShown"
-        value: launcher.launcherActive
+        value: host.opened
     }
-    Component.onCompleted: trigger = coordinator.attach(launcher)
-    Component.onDestruction: if (coordinator) coordinator.detach(launcher)
     Connections {
         target: Applet
-        function onAboutToRemove() { if (launcher.coordinator) launcher.coordinator.detach(launcher) }
-    }
-
-    function anchorPoint() {
-        return icon.mapToItem(null, 0, 0)
+        function onAboutToRemove() { host.detach() }
     }
 
     function toggleLauncher() {
-        if (trigger)
-            trigger(anchorPoint())
+        host.toggle()
         toolTip.close()
     }
 
     Connections {
         target: Panel
-        function onLayoutChanged() { launcher.updateAnchor() }
-        function onGeometryChanged() { launcher.updateAnchor() }
-        function onPositionChanged() { launcher.updateAnchor() }
-        function onScreenNameChanged() { launcher.updateAnchor() }
         function onViewDeactivated() {
-            if (launcher.launcherActive)
+            if (host.opened)
                 LauncherController.hideWithTimer()
         }
         function onLeftEdgeClicked(minOrder) {
             if (launcher.dockOrder === minOrder)
                 launcher.toggleLauncher()
         }
-    }
-
-    function updateAnchor() {
-        if (launcherActive)
-            Qt.callLater(coordinator.reposition)
     }
 
     PanelToolTip {
@@ -85,8 +70,6 @@ AppletItem {
 
     D.DciIcon {
         id: icon
-        onXChanged: launcher.updateAnchor()
-        onYChanged: launcher.updateAnchor()
         anchors.centerIn: parent
         name: Applet.iconName
         scale: Panel.iconSize / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
