@@ -218,7 +218,7 @@ void DesktopIntegration::uninstallApp(const QString &desktopId)
 {
     qCInfo(logDesktopIntegration) << "Uninstalling app:" << desktopId;
     const QString & fullPath = AppInfo::fullPathByDesktopId(AppsModel::normalizedDesktopId(desktopId));
-    m_appWizIntegration->legacyRequestUninstall(fullPath);
+    m_appWizIntegration->requestUninstall(fullPath);
 }
 
 DesktopIntegration::DesktopIntegration(QObject *parent)
