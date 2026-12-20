@@ -19,9 +19,10 @@ import org.deepin.launchpad.windowed 1.0
 
 Item {
     id: launcher
-    required property var action
-    readonly property bool opened: !!action.currentPanel && action.opened
-    readonly property var currentFrame: action.fullscreen ? fullscreenFrame : windowedModeLauncher
+    required property QtObject currentButton
+    readonly property bool fullscreen: LauncherController.currentFrame !== "WindowedFrame"
+    readonly property bool opened: !!currentButton && LauncherController.visible
+    readonly property var currentFrame: fullscreen ? fullscreenFrame : windowedModeLauncher
 
     function decrementPageIndex(pages) {
         if (pages.currentIndex === 0 && pages.count > 1) {
@@ -156,7 +157,7 @@ Item {
             anchors.fill: parent
             focus: true
             sourceComponent: FullscreenFrame {
-                panelThickness: launcher.action.thickness
+                panelThickness: launcher.currentButton?.dockSize ?? 0
                 Accessible.id: "launcheritem_Pane"
                 objectName: "Loader_FullscreenFrame"
             }

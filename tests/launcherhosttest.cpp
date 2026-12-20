@@ -20,37 +20,7 @@ private Q_SLOTS:
         auto &controller = LauncherController::instance();
         controller.setCurrentFrame("WindowedFrame");
         QQmlEngine engine;
-        QQmlComponent component(&engine);
-        component.setData(R"(
-            import QtQuick
-            Item {
-                LauncherService { id: service }
-                Window { id: first; x: 0; y: 1010; width: 1920; height: 70; screen: Qt.application.screens[0] }
-                Window { id: second; x: 1920; y: 650; width: 1280; height: 70; screen: Qt.application.screens[1] }
-                Item {
-                    id: a
-                    property Window rootObject: first
-                    readonly property var dockScreen: rootObject.screen
-                    property int position: 2
-                    property bool primary: true
-                    property point itemPos: Qt.point(10, 10)
-                }
-                Item {
-                    id: b
-                    property Window rootObject: second
-                    readonly property var dockScreen: rootObject.screen
-                    property int position: 2
-                    property bool primary: false
-                    property point itemPos: Qt.point(10, 10)
-                }
-                Component.onCompleted: {
-                    service.attach(a, a)
-                    service.attach(b, b)
-                }
-                property string last: service.lastOutput ? service.lastOutput.name : ""
-                function clickSecond() { service.toggle(b) }
-                function removeSecond() { service.detach(b) }
-            })", QUrl::fromLocalFile(QStringLiteral(HOST_DIR "/test.qml")));
+        QQmlComponent component(&engine, QUrl::fromLocalFile(QFINDTESTDATA("LauncherHostFixture.qml")));
         QScopedPointer<QObject> button(component.create());
         QVERIFY2(button, qPrintable(component.errorString()));
         auto windows = [] {
@@ -70,6 +40,7 @@ private Q_SLOTS:
         QTRY_COMPARE(button->property("last").toString(), QStringLiteral("B"));
         QCOMPARE(windows(), QList<QWindow *>{frame});
         QCOMPARE(frame->screen(), qApp->screens().last());
+        QCOMPARE(frame->x(), frame->screen()->geometry().x() + 85);
         QVERIFY(frame->screen()->geometry().contains(frame->geometry().center()));
         QVERIFY(QMetaObject::invokeMethod(button.data(), "clickSecond"));
         QTRY_VERIFY(windows().isEmpty());

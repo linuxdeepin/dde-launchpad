@@ -22,43 +22,58 @@ AppletItem {
     property bool useColumnLayout: Panel.position % 2
     property int dockOrder: 12
     // 1:4 the distance between app : dock height; get width/height≈0.8
-    implicitWidth: useColumnLayout ? Panel.dockSize : Panel.presentation.itemMaxSize * 0.8
-    implicitHeight: useColumnLayout ? Panel.presentation.itemMaxSize * 0.8 : Panel.dockSize
+    implicitWidth: useColumnLayout ? Panel.dockSize : Panel.itemMaxSize * 0.8
+    implicitHeight: useColumnLayout ? Panel.itemMaxSize * 0.8 : Panel.dockSize
 
-    readonly property QtObject ownerPanel: Panel
+    readonly property bool primary: Panel.primary
+    readonly property string screenName: Panel.screenName
+    readonly property int dockSize: Panel.dockSize
+    readonly property var positionPopup: Panel.requestPopupPosition.bind(Panel)
+    property var trigger
     readonly property var coordinator: Applet.service.rootObject
-    readonly property bool launcherActive: !!coordinator && coordinator.opened && coordinator.currentPanel === ownerPanel
+    readonly property bool launcherActive: !!coordinator && coordinator.opened && coordinator.currentButton === launcher
 
     Binding {
-        target: launcher.ownerPanel
+        target: Panel
         property: "launcherShown"
         value: launcher.launcherActive
     }
-    Component.onCompleted: coordinator.attach(ownerPanel, icon)
-    Component.onDestruction: if (coordinator) coordinator.detach(icon)
+    Component.onCompleted: trigger = coordinator.attach(launcher)
+    Component.onDestruction: if (coordinator) coordinator.detach(launcher)
     Connections {
         target: Applet
-        function onAboutToRemove() { if (launcher.coordinator) launcher.coordinator.detach(icon) }
+        function onAboutToRemove() { if (launcher.coordinator) launcher.coordinator.detach(launcher) }
+    }
+
+    function anchorPoint() {
+        return icon.mapToItem(null, 0, 0)
     }
 
     function toggleLauncher() {
-        coordinator.toggle(ownerPanel)
+        if (trigger)
+            trigger(anchorPoint())
         toolTip.close()
     }
 
     Connections {
-        target: Panel.presentation
+        target: Panel
+        function onLayoutChanged() { launcher.updateAnchor() }
+        function onGeometryChanged() { launcher.updateAnchor() }
+        function onPositionChanged() { launcher.updateAnchor() }
+        function onScreenNameChanged() { launcher.updateAnchor() }
         function onViewDeactivated() {
             if (launcher.launcherActive)
                 LauncherController.hideWithTimer()
         }
-    }
-    Connections {
-        target: launcher.ownerPanel
         function onLeftEdgeClicked(minOrder) {
             if (launcher.dockOrder === minOrder)
                 launcher.toggleLauncher()
         }
+    }
+
+    function updateAnchor() {
+        if (launcherActive)
+            Qt.callLater(coordinator.reposition)
     }
 
     PanelToolTip {
@@ -70,10 +85,11 @@ AppletItem {
 
     D.DciIcon {
         id: icon
+        onXChanged: launcher.updateAnchor()
+        onYChanged: launcher.updateAnchor()
         anchors.centerIn: parent
         name: Applet.iconName
-        scale: Panel.presentation.itemMaxSize * 9 / 14 / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
-        // 9:14 (iconSize/dockHeight)
+        scale: Panel.iconSize / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
         sourceSize: Qt.size(Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE, Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE)
     }
 
