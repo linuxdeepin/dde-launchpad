@@ -153,6 +153,7 @@ void AppWiz::legacyRequestUninstall(const QString &desktopFileFullPath)
                 // We don't need pkexec, execute it directly.
                 // If error, we should print the stderr and return.
                 QStringList args = QProcess::splitCommand(preUninstallScript);
+                QProcess process;
                 if (args.size() < 1) {
                     qCDebug(logDdeIntegration) << "Pre-uninstall script" << preUninstallScript << "is invalid, aborting uninstallation for" << desktopFileFullPath;
                     return;

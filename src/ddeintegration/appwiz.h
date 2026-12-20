@@ -34,8 +34,6 @@ private:
     void disconnectPackageKitTransactionSignals();
     void resetPackageKitTransaction();
 
-    void updateCurrentWallpaperBlurhash();
-
     __DaemonLauncher1 * m_dbusDaemonLauncherIface;
 
     bool m_packageKitActive = false;
