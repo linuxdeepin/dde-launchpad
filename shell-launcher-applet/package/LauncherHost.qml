@@ -20,9 +20,12 @@ import org.deepin.launchpad.windowed 1.0
 Item {
     id: launcher
     required property QtObject coordinator
-    required property Item anchorItem
+    required property QtObject panelScreen
+    required property int dockPosition
+    required property int popupOffset
+    required property real iconOffset
     required property bool primary
-    required property string screenName
+    readonly property string screenName: panelScreen?.name ?? ""
     required property int dockSize
     readonly property bool fullscreen: LauncherController.currentFrame !== "WindowedFrame"
     readonly property bool opened: !!coordinator && coordinator.currentHost === launcher && coordinator.opened
@@ -154,7 +157,7 @@ Item {
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.exclusionZone: -1
         DLayerShellWindow.scope: "dde-shell/launchpad"
-        PanelWindow.anchorItem: launcher.anchorItem
+        screen: launcher.panelScreen
 
         flags: {
             if (DebugHelper.useRegularWindow) return Qt.Window
@@ -235,8 +238,23 @@ Item {
         readonly property bool isDarkTheme: D.DTK.themeType === D.ApplicationHelper.DarkType
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.scope: "dde-shell/quick-launchpad"
-        PanelWindow.anchorItem: launcher.anchorItem
-        PanelWindow.spacing: DesktopIntegration.dockSpacing
+        screen: launcher.panelScreen
+
+        // LayerShell handles output origins, scale and the reserved zone.
+        readonly property int edge: launcher.dockPosition
+        readonly property bool vertical: edge === Dock.Left || edge === Dock.Right
+        readonly property int gap: DesktopIntegration.dockSpacing
+        readonly property int clearance: launcher.popupOffset + gap
+        readonly property int along: {
+            const extent = vertical ? screen.height - height : screen.width - width
+            return Math.max(gap, Math.min(launcher.iconOffset, extent - gap))
+        }
+        DLayerShellWindow.anchors: (edge === Dock.Right ? DLayerShellWindow.AnchorRight : DLayerShellWindow.AnchorLeft)
+                                | (edge === Dock.Bottom ? DLayerShellWindow.AnchorBottom : DLayerShellWindow.AnchorTop)
+        DLayerShellWindow.leftMargin: vertical ? (edge === Dock.Left ? clearance : 0) : along
+        DLayerShellWindow.topMargin: vertical ? along : (edge === Dock.Top ? clearance : 0)
+        DLayerShellWindow.rightMargin: edge === Dock.Right ? clearance : 0
+        DLayerShellWindow.bottomMargin: edge === Dock.Bottom ? clearance : 0
 
         flags: Qt.Window | Qt.FramelessWindowHint
         DWindow.themeType: D.DTK.themeType

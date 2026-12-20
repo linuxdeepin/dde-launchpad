@@ -28,9 +28,18 @@ AppletItem {
     LauncherHost {
         id: host
         coordinator: Applet.service.rootObject
-        anchorItem: icon
+        panelScreen: Panel.screen
+        dockPosition: Panel.position
+        popupOffset: Panel.popupOffset
+        iconOffset: {
+            if (!panelScreen)
+                return 0
+            const extent = launcher.useColumnLayout ? panelScreen.height - Panel.geometry.height
+                                                   : panelScreen.width - Panel.geometry.width
+            return extent / 2 + (launcher.useColumnLayout ? launcher.iconPoint.y : launcher.iconPoint.x)
+        }
+        onOpenedChanged: if (opened) launcher.updateIconPoint()
         primary: Panel.primary
-        screenName: Panel.screenName
         dockSize: Panel.dockSize
     }
 
@@ -44,6 +53,13 @@ AppletItem {
         function onAboutToRemove() { host.detach() }
     }
 
+    property point iconPoint
+    function updateIconPoint() {
+        iconPoint = icon.mapToItem(null, 0, 0)
+    }
+    onXChanged: if (host.opened) updateIconPoint()
+    onYChanged: if (host.opened) updateIconPoint()
+
     function toggleLauncher() {
         host.toggle()
         toolTip.close()
@@ -51,6 +67,10 @@ AppletItem {
 
     Connections {
         target: Panel
+        function onCenterLayoutChanged() {
+            if (host.opened)
+                launcher.updateIconPoint()
+        }
         function onViewDeactivated() {
             if (host.opened)
                 LauncherController.hideWithTimer()
@@ -70,6 +90,8 @@ AppletItem {
 
     D.DciIcon {
         id: icon
+        onXChanged: if (host.opened) launcher.updateIconPoint()
+        onYChanged: if (host.opened) launcher.updateIconPoint()
         anchors.centerIn: parent
         name: Applet.iconName
         scale: Panel.iconSize / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
