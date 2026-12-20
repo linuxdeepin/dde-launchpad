@@ -24,14 +24,30 @@ private Q_SLOTS:
         component.setData(R"(
             import QtQuick
             Item {
-                property Window dockWindow: first
+                LauncherService { id: service }
                 Window { id: first; x: 0; y: 1010; width: 1920; height: 70; screen: Qt.application.screens[0] }
                 Window { id: second; x: 1920; y: 650; width: 1280; height: 70; screen: Qt.application.screens[1] }
-                property point itemPos: Qt.point(10, 10)
-                property int reports: 0
-                function reportShown(frame) { if (frame.visible) ++reports }
-                function moveToSecond() { dockWindow = second }
-                LauncherHost { sourceButton: parent }
+                Item {
+                    id: a
+                    property Window dockWindow: first
+                    readonly property var output: dockWindow.screen
+                    property bool primary: true
+                    property point itemPos: Qt.point(10, 10)
+                }
+                Item {
+                    id: b
+                    property Window dockWindow: second
+                    readonly property var output: dockWindow.screen
+                    property bool primary: false
+                    property point itemPos: Qt.point(10, 10)
+                }
+                Component.onCompleted: {
+                    service.attach(a)
+                    service.attach(b)
+                }
+                property string last: service.lastScreen ? service.lastScreen.name : ""
+                function clickSecond() { service.toggle(b) }
+                function removeSecond() { service.detach(b) }
             })", QUrl::fromLocalFile(QStringLiteral(HOST_DIR "/test.qml")));
         QScopedPointer<QObject> button(component.create());
         QVERIFY2(button, qPrintable(component.errorString()));
@@ -46,14 +62,23 @@ private Q_SLOTS:
         controller.setVisible(true);
         QTRY_COMPARE(windows().size(), 1);
         auto frame = windows().first();
-        QTRY_VERIFY(button->property("reports").toInt() > 0);
+        QTRY_COMPARE(button->property("last").toString(), QStringLiteral("A"));
         QCOMPARE(frame->screen(), qApp->screens().first());
-        const int reports = button->property("reports").toInt();
-        QVERIFY(QMetaObject::invokeMethod(button.data(), "moveToSecond"));
-        QTRY_VERIFY(button->property("reports").toInt() > reports);
+        QVERIFY(QMetaObject::invokeMethod(button.data(), "clickSecond"));
+        QTRY_COMPARE(button->property("last").toString(), QStringLiteral("B"));
         QCOMPARE(windows(), QList<QWindow *>{frame});
         QCOMPARE(frame->screen(), qApp->screens().last());
         QVERIFY(frame->screen()->geometry().contains(frame->geometry().center()));
+        QVERIFY(QMetaObject::invokeMethod(button.data(), "clickSecond"));
+        QTRY_VERIFY(windows().isEmpty());
+        controller.setVisible(true);
+        QTRY_COMPARE(windows(), QList<QWindow *>{frame});
+        QTRY_COMPARE(frame->screen(), qApp->screens().last());
+        QVERIFY(QMetaObject::invokeMethod(button.data(), "removeSecond"));
+        QTRY_VERIFY(windows().isEmpty());
+        controller.setVisible(true);
+        QTRY_COMPARE(windows(), QList<QWindow *>{frame});
+        QTRY_COMPARE(frame->screen(), qApp->screens().first());
         controller.setVisible(false);
         QTRY_VERIFY(windows().isEmpty());
     }

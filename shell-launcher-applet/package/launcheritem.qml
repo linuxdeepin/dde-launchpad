@@ -26,10 +26,25 @@ AppletItem {
     implicitHeight: useColumnLayout ? Panel.rootObject.dockItemMaxSize * 0.8 : Panel.rootObject.dockSize
 
     readonly property var dockWindow: Panel.rootObject
-    function reportShown(frame) { Applet.shown(frame) }
+    readonly property var coordinator: Applet.service.rootObject
+    readonly property var output: Panel.dockScreen
+    readonly property bool primary: Panel.primary
+    readonly property bool launcherActive: !!coordinator && coordinator.sourceButton === launcher && LauncherController.visible
+
+    Binding {
+        target: Panel
+        property: "launcherShown"
+        value: launcher.launcherActive
+    }
+    Connections {
+        target: Applet
+        function onAboutToRemove() { if (launcher.coordinator) launcher.coordinator.detach(launcher) }
+    }
+    Component.onDestruction: if (coordinator) coordinator.detach(launcher)
+
     function toggleLauncher() {
         updateItemPos()
-        Applet.toggle()
+        coordinator.toggle(launcher)
         toolTip.close()
     }
 
@@ -37,16 +52,16 @@ AppletItem {
         target: Panel.rootObject
         function onDockCenterPartPosChanged()
         {
-            updateLaunchpadPos()
+            updateItemPos()
         }
         function onWidthChanged() {
-            Qt.callLater(updateLaunchpadPos)
+            Qt.callLater(updateItemPos)
         }
         function onHeightChanged() {
-            Qt.callLater(updateLaunchpadPos)
+            Qt.callLater(updateItemPos)
         }
         function onViewDeactivated() {
-            if (Applet.launcherActive) {
+            if (launcher.launcherActive) {
                 LauncherController.hideWithTimer()
             }
         }
@@ -68,18 +83,9 @@ AppletItem {
         var lY = icon.mapToItem(null, 0, 0).y
         launcher.itemPos = Qt.point(lX, lY)
     }
-    function updateLaunchpadPos()
-    {
-        updateItemPos()
-        if (!Applet.launcherActive) return
-        var launchpad = DS.applet("org.deepin.ds.launchpad")
-        if (!launchpad || !launchpad.rootObject)
-            return
-
-        launchpad.rootObject.windowedPos = launcher.itemPos
-    }
     Component.onCompleted: {
-        updateLaunchpadPos()
+        updateItemPos()
+        coordinator.attach(launcher)
     }
 
     PanelToolTip {
@@ -96,8 +102,8 @@ AppletItem {
         scale: Panel.rootObject.dockItemMaxSize * 9 / 14 / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
         // 9:14 (iconSize/dockHeight)
         sourceSize: Qt.size(Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE, Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE)
-        onXChanged: updateLaunchpadPos()
-        onYChanged: updateLaunchpadPos()
+        onXChanged: updateItemPos()
+        onYChanged: updateItemPos()
     }
 
     TapHandler {

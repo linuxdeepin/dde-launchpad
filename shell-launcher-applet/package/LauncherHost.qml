@@ -20,6 +20,7 @@ import org.deepin.launchpad.windowed 1.0
 Item {
     id: launcher
     required property var sourceButton
+    signal shown(var frame)
     readonly property var dockWindow: sourceButton ? sourceButton.dockWindow : null
     readonly property point itemPos: sourceButton ? sourceButton.itemPos : Qt.point(0, 0)
     readonly property bool opened: !!dockWindow && LauncherController.visible
@@ -49,7 +50,7 @@ Item {
         }
         frame.requestActivate()
         if (frame.visible)
-            sourceButton.reportShown(frame)
+            shown(frame)
     }
 
     function decrementPageIndex(pages) {
