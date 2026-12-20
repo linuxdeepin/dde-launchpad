@@ -39,10 +39,14 @@ const QString PackageKitTransactionInterface = QStringLiteral("org.freedesktop.P
 
 // Values of PkFilterEnum, PkInfoEnum and PkExitEnum from packagekit's pk-enum.h.
 // Bitfield arguments carry one (1 << value) bit per enum member.
-constexpr qulonglong PkFilterInstalled = qulonglong(1) << 2; // PK_FILTER_ENUM_INSTALLED
-constexpr qulonglong PkTransactionFlagNone = 0;              // PK_TRANSACTION_FLAG_ENUM_NONE
-constexpr uint PkInfoInstalled = 1;                          // PK_INFO_ENUM_INSTALLED
-constexpr uint PkExitSuccess = 1;                            // PK_EXIT_ENUM_SUCCESS
+//
+// PackageKit exposes these bitfields as D-Bus uint (u), so they must be stored
+// as quint32. qulonglong would be marshalled as D-Bus uint64 (t), which the
+// PackageKit D-Bus interface does not accept.
+constexpr quint32 PkFilterInstalled = quint32(1) << 2;          // PK_FILTER_ENUM_INSTALLED
+constexpr quint32 PkTransactionFlagNone = 0;                     // PK_TRANSACTION_FLAG_ENUM_NONE
+constexpr uint PkInfoInstalled = 1;                              // PK_INFO_ENUM_INSTALLED
+constexpr uint PkExitSuccess = 1;                                 // PK_EXIT_ENUM_SUCCESS
 
 QStringList packageKitHints()
 {
@@ -149,7 +153,6 @@ void AppWiz::legacyRequestUninstall(const QString &desktopFileFullPath)
                 // We don't need pkexec, execute it directly.
                 // If error, we should print the stderr and return.
                 QStringList args = QProcess::splitCommand(preUninstallScript);
-                QProcess process;
                 if (args.size() < 1) {
                     qCDebug(logDdeIntegration) << "Pre-uninstall script" << preUninstallScript << "is invalid, aborting uninstallation for" << desktopFileFullPath;
                     return;
