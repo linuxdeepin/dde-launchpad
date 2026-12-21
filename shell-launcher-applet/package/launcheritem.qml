@@ -22,8 +22,8 @@ AppletItem {
     property bool useColumnLayout: Panel.position % 2
     property int dockOrder: 12
     // 1:4 the distance between app : dock height; get width/height≈0.8
-    implicitWidth: useColumnLayout ? Panel.dockSize : Panel.itemMaxSize * 0.8
-    implicitHeight: useColumnLayout ? Panel.itemMaxSize * 0.8 : Panel.dockSize
+    implicitWidth: useColumnLayout ? Panel.dockSize : Panel.rootObject.dockItemMaxSize * 0.8
+    implicitHeight: useColumnLayout ? Panel.rootObject.dockItemMaxSize * 0.8 : Panel.dockSize
 
     property bool removed: false
     readonly property bool fullscreen: LauncherController.currentFrame !== "WindowedFrame"
@@ -85,8 +85,8 @@ AppletItem {
     }
 
     Connections {
-        target: Panel
-        function onCenterLayoutChanged() {
+        target: Panel.rootObject
+        function onDockCenterPartPosChanged() {
             if (launcher.opened)
                 launcher.updateIconPoint()
         }
@@ -94,6 +94,10 @@ AppletItem {
             if (launcher.opened)
                 LauncherController.hideWithTimer()
         }
+    }
+
+    Connections {
+        target: Panel
         function onLeftEdgeClicked(minOrder) {
             if (launcher.dockOrder === minOrder)
                 launcher.toggleLauncher()
@@ -289,11 +293,11 @@ AppletItem {
         readonly property int edge: Panel.position
         readonly property bool vertical: edge === Dock.Left || edge === Dock.Right
         readonly property int gap: DesktopIntegration.dockSpacing
-        readonly property int clearance: Panel.popupOffset + gap
+        readonly property int clearance: Panel.rootObject.popupOffset + gap
         readonly property int along: {
             const extent = vertical ? screen.height - height : screen.width - width
-            const offset = vertical ? (screen.height - Panel.geometry.height) / 2 + launcher.iconPoint.y
-                                    : (screen.width - Panel.geometry.width) / 2 + launcher.iconPoint.x
+            const offset = vertical ? (screen.height - Panel.rootObject.height) / 2 + launcher.iconPoint.y
+                                    : (screen.width - Panel.rootObject.width) / 2 + launcher.iconPoint.x
             return Math.max(gap, Math.min(offset, extent - gap))
         }
         DLayerShellWindow.anchors: (edge === Dock.Right ? DLayerShellWindow.AnchorRight : DLayerShellWindow.AnchorLeft)
@@ -444,7 +448,7 @@ AppletItem {
         onYChanged: if (launcher.opened) launcher.updateIconPoint()
         anchors.centerIn: parent
         name: Applet.iconName
-        scale: Panel.iconSize / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
+        scale: Panel.rootObject.dockItemIconSize / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
         sourceSize: Qt.size(Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE, Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE)
     }
 
