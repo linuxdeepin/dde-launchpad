@@ -73,7 +73,7 @@ LauncherItem {
             subprocess.run(["gdbus", "wait", "--session", "--timeout", "8", "org.deepin.ds.Dock"], check=True)
             subprocess.run(["gdbus", "call", "--session", "--dest", "org.deepin.ds.Dock",
                             "--object-path", "/org/deepin/ds/Dock", "--method", "org.freedesktop.DBus.Properties.Set",
-                            "org.deepin.ds.Dock", "dockDisplayScope", "<2>"], check=True)
+                            "org.deepin.dde.Dock1", "dockDisplayScope", "<2>"], check=True)
             if shell.wait(timeout=10) != 0:
                 raise RuntimeError("dde-shell failed")
             lines = log.read_text().splitlines()
