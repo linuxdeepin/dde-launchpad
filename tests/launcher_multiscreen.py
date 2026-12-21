@@ -32,12 +32,12 @@ LauncherItem {
     id: button
     readonly property var frame: data.find(w => w.objectName === "WindowedFrameApplicationWindow")
     function removeEntry() { Applet.aboutToRemove() }
-    Component.onCompleted: if (Panel.multiple) Panels.buttons[Panel.screen.name] = button
+    Component.onCompleted: if (Panel.multiple) Panels.buttons[Panel.rootObject.screen.name] = button
 
     Timer {
         interval: 300
         repeat: true
-        running: Panel.multiple && Panel.screen?.name === "B"
+        running: Panel.multiple && Panel.rootObject.screen?.name === "B"
         property int step: 0
         onTriggered: {
             const a = Panels.buttons.A

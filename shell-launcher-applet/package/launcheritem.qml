@@ -202,7 +202,7 @@ AppletItem {
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.exclusionZone: -1
         DLayerShellWindow.scope: "dde-shell/launchpad"
-        screen: Panel.screen
+        screen: Panel.rootObject.screen
 
         flags: {
             if (DebugHelper.useRegularWindow) return Qt.Window
@@ -283,7 +283,7 @@ AppletItem {
         readonly property bool isDarkTheme: D.DTK.themeType === D.ApplicationHelper.DarkType
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.scope: "dde-shell/quick-launchpad"
-        screen: Panel.screen
+        screen: Panel.rootObject.screen
 
         // LayerShell handles output origins, scale and the reserved zone.
         readonly property int edge: Panel.position
