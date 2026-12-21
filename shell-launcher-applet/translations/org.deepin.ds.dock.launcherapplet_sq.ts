@@ -59,19 +59,19 @@
     </message>
     <message>
         <source>Unpin from Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Hiqe nga të Përdorur Shpesh</translation>
     </message>
     <message>
         <source>Pin to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Fiksoje te të Përdorur Shpesh</translation>
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
-        <translation type="unfinished"/>
+        <translation>Mos e Rekomando</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"/>
+        <translation>Hiqe</translation>
     </message>
 </context>
 <context>
@@ -108,15 +108,15 @@
     </message>
     <message>
         <source>Auto-add Recommended Apps</source>
-        <translation type="unfinished"/>
+        <translation>Shtoji Automatikisht Aplikacionet e Rekomanduar</translation>
     </message>
     <message>
         <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
-        <translation type="unfinished"/>
+        <translation>E aktivizuar. Aplikacionet e rekomanduar plotësojnë çfarëdo hapësirash të mbetura në skenën e parë.</translation>
     </message>
     <message>
         <source>Pin apps from the app list to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Fiksoni aplikacione nga lista e aplikacioneve te të Përdorur Shpesh</translation>
     </message>
 </context>
 <context>
