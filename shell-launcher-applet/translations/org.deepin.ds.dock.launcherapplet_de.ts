@@ -59,19 +59,19 @@
     </message>
     <message>
         <source>Unpin from Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Aus &quot;Häufig-verwendet&quot; entfernen</translation>
     </message>
     <message>
         <source>Pin to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>An &quot;Häufig-verwendet&quot; anheften</translation>
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
-        <translation type="unfinished"/>
+        <translation>Nicht empfehlen</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"/>
+        <translation>Entfernen</translation>
     </message>
 </context>
 <context>
@@ -108,15 +108,15 @@
     </message>
     <message>
         <source>Auto-add Recommended Apps</source>
-        <translation type="unfinished"/>
+        <translation>Füge zu Empfohlene Apps automatisch hinzu</translation>
     </message>
     <message>
         <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
-        <translation type="unfinished"/>
+        <translation>Ermöglicht. Empfohlene App füllen den verbliebenen Platz am Bildschirm auf.</translation>
     </message>
     <message>
         <source>Pin apps from the app list to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Füge Apps aus der App-Liste zu &quot;Häufig-verwendet&quot; hinzu.</translation>
     </message>
 </context>
 <context>
@@ -174,7 +174,7 @@
     </message>
     <message>
         <source>Are you sure you want to uninstall &quot;%1&quot;?</source>
-        <translation type="unfinished"/>
+        <translation>Sind Sie sicher, dass Sie &quot;%1&quot; deinstallieren möchten?</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -246,63 +246,63 @@
     <name>launcheritem</name>
     <message>
         <source>Internet</source>
-        <translation type="unfinished"/>
+        <translation>Internet</translation>
     </message>
     <message>
         <source>Chat</source>
-        <translation type="unfinished"/>
+        <translation>Chat</translation>
     </message>
     <message>
         <source>Music</source>
-        <translation type="unfinished"/>
+        <translation>Musik</translation>
     </message>
     <message>
         <source>Video</source>
-        <translation type="unfinished"/>
+        <translation>Video</translation>
     </message>
     <message>
         <source>Graphics</source>
-        <translation type="unfinished"/>
+        <translation>Grafik</translation>
     </message>
     <message>
         <source>Games</source>
-        <translation type="unfinished"/>
+        <translation>Spiele</translation>
     </message>
     <message>
         <source>Office</source>
-        <translation type="unfinished"/>
+        <translation>Büro</translation>
     </message>
     <message>
         <source>Reading</source>
-        <translation type="unfinished"/>
+        <translation>Lesen</translation>
     </message>
     <message>
         <source>Development</source>
-        <translation type="unfinished"/>
+        <translation>Entwicklung</translation>
     </message>
     <message>
         <source>System</source>
-        <translation type="unfinished"/>
+        <translation>System</translation>
     </message>
     <message>
         <source>Others</source>
-        <translation type="unfinished"/>
+        <translation>Anderes</translation>
     </message>
     <message>
         <source>launchpad</source>
-        <translation type="unfinished"/>
+        <translation>Starterfeld</translation>
     </message>
     <message>
         <source>Are you sure you want to uninstall &quot;%1&quot;?</source>
-        <translation type="unfinished"/>
+        <translation>Sind Sie sicher, dass Sie &quot;%1&quot; deinstallieren möchten?</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished"/>
+        <translation>Abbrechen</translation>
     </message>
     <message>
         <source>Confirm</source>
-        <translation type="unfinished"/>
+        <translation>Bestätigen</translation>
     </message>
 </context>
 </TS>
