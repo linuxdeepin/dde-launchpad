@@ -19,7 +19,6 @@ InputEventItem {
     anchors.fill: parent
     objectName: "FullscreenFrame-InputEventItem"
     inputMethodSource: searchEdit
-    focus: true
 
     property Palette appTextColor: Palette {
         normal {
@@ -82,6 +81,11 @@ InputEventItem {
         anchors.fill: parent
         focus: true
         objectName: "FullscreenFrame-BaseLayer"
+
+        Window.onActiveChanged: {
+            if (Window.active)
+                baseLayer.forceActiveFocus()
+        }
         
         property real iconScaleFactor: DesktopIntegration.iconScaleFactor
         
@@ -912,9 +916,11 @@ InputEventItem {
             target: LauncherController
             function onVisibleChanged() {
                 if (LauncherController.visible) {
+                    if (LauncherController.currentFrame !== "FullscreenFrame")
+                        return
                     baseLayer.forceActiveFocus()
                     Qt.callLater(() => {
-                        if (!baseLayer.activeFocus) {
+                        if (baseLayer.Window.active && !baseLayer.activeFocus && !searchEdit.activeFocus) {
                             console.warn("[LaunchpadFocus] FullscreenFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
                         }
                     })
