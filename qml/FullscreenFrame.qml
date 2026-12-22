@@ -19,7 +19,10 @@ InputEventItem {
     anchors.fill: parent
     objectName: "FullscreenFrame-InputEventItem"
     inputMethodSource: searchEdit
-    focus: true
+
+    function focusBaseLayer() {
+        baseLayer.forceActiveFocus()
+    }
 
     property Palette appTextColor: Palette {
         normal {
@@ -912,12 +915,14 @@ InputEventItem {
             target: LauncherController
             function onVisibleChanged() {
                 if (LauncherController.visible) {
-                    baseLayer.forceActiveFocus()
-                    Qt.callLater(() => {
-                        if (!baseLayer.activeFocus) {
-                            console.warn("[LaunchpadFocus] FullscreenFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
-                        }
-                    })
+                    if (LauncherController.currentFrame === "FullscreenFrame") {
+                        baseLayer.forceActiveFocus()
+                        Qt.callLater(() => {
+                            if (Window.window && Window.window.active && !baseLayer.activeFocus) {
+                                console.warn("[LaunchpadFocus] FullscreenFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
+                            }
+                        })
+                    }
                     return
                 }
                 // clear searchEdit text

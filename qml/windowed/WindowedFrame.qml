@@ -321,12 +321,14 @@ InputEventItem {
         target: LauncherController
         function onVisibleChanged() {
             if (LauncherController.visible) {
-                baseLayer.forceActiveFocus()
-                Qt.callLater(() => {
-                    if (!baseLayer.activeFocus) {
-                        console.warn("[LaunchpadFocus] WindowedFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
-                    }
-                })
+                if (LauncherController.currentFrame === "WindowedFrame") {
+                    baseLayer.forceActiveFocus()
+                    Qt.callLater(() => {
+                        if (Window.window && Window.window.active && !baseLayer.activeFocus) {
+                            console.warn("[LaunchpadFocus] WindowedFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
+                        }
+                    })
+                }
                 return
             }
 

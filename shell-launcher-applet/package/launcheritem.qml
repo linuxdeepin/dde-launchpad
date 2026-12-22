@@ -249,6 +249,7 @@ AppletItem {
             }
             if (active) {
                 LauncherController.cancelHide()
+                fullscreenFrameLoader.item?.focusBaseLayer()
                 return;
             }
             if (!active && !DebugHelper.avoidHideWindow) {
@@ -257,6 +258,7 @@ AppletItem {
         }
 
         Loader {
+            id: fullscreenFrameLoader
             anchors.fill: parent
             focus: true
             sourceComponent: FullscreenFrame {
@@ -377,6 +379,7 @@ AppletItem {
         }
 
         WindowedFrame {
+            id: windowedFrame
             Accessible.id: "launcheritem_Pane_3"
             objectName: "Launcheritem_WindowedFrame"
             Accessible.role: Accessible.Pane
@@ -397,6 +400,7 @@ AppletItem {
                 return
             if (active) {
                 LauncherController.cancelHide()
+                windowedFrame.forceActiveFocus()
             } else if (!DebugHelper.avoidHideWindow) {
                 LauncherController.hideWithTimer()
             }
