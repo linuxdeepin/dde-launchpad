@@ -124,6 +124,7 @@ Control {
             MenuItem {
                 id: autoItem
                 objectName: "AutoRecommend"
+                Accessible.id: "FrequentlyUsedView_MenuItem"
                 text: qsTr("Auto-add Recommended Apps")
                 implicitWidth: Math.max(160, implicitContentWidth + leftPadding + rightPadding)
                 font: DTK.fontManager.t9

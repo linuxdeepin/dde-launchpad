@@ -29,12 +29,16 @@ Control {
     contentItem: Flickable {
         id: panel
         objectName: "UsagePanel"
+        Accessible.id: "AnalysisView_Flickable"
         clip: true
         contentWidth: width
         contentHeight: sections.height
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
+            Accessible.id: "AnalysisView_ScrollBar"
+        }
 
         function scrollTo(y) {
             contentY = Math.max(0, Math.min(contentHeight - height, y))
