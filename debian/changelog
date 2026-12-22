@@ -1,3 +1,10 @@
+dde-launchpad (6.2.4) unstable; urgency=medium
+
+  * fix(appsmodel): prefer default name for display
+  * fix(appsmodel): defer icon updates until the new icon is available
+
+ -- Fangxun Zhao <zhaofangxun@uniontech.com>  Tue, 22 Dec 2026 19:29:31 +0800
+
 dde-launchpad (6.2.3) unstable; urgency=medium
 
   * fix(models): defer source model cleanup
