@@ -21,6 +21,11 @@ InputEventItem {
     visible: true
     focus: true
 
+    Window.onActiveChanged: {
+        if (Window.active)
+            baseLayer.forceActiveFocus()
+    }
+
     KeyNavigation.tab: appGridLoader.item
 
     Shortcut {
@@ -338,9 +343,11 @@ InputEventItem {
         target: LauncherController
         function onVisibleChanged() {
             if (LauncherController.visible) {
+                if (LauncherController.currentFrame !== "WindowedFrame")
+                    return
                 baseLayer.forceActiveFocus()
                 Qt.callLater(() => {
-                    if (!baseLayer.activeFocus) {
+                    if (baseLayer.Window.active && !baseLayer.activeFocus && !bottomBar.searchEdit.activeFocus) {
                         console.warn("[LaunchpadFocus] WindowedFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
                     }
                 })
