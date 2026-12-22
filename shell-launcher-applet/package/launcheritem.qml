@@ -51,6 +51,10 @@ AppletItem {
 
     Connections {
         target: Panel
+        function onRequestClosePopup() {
+            if (windowedModeLauncher.visible)
+                LauncherController.hideWithTimer()
+        }
         function onLeftEdgeClicked(minOrder) {
             if (launcher.dockOrder == minOrder) {
                 toggleLauncher()
