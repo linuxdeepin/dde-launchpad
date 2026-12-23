@@ -32,12 +32,12 @@ LauncherItem::LauncherItem(QObject *parent)
     qCDebug(logApplet) << "Initializing LauncherItem applet";
 }
 
-QObject *LauncherItem::folderApplicationBackend() const
+QObject *LauncherService::folderApplicationBackend() const
 {
     return &DesktopIntegration::instance();
 }
 
-bool LauncherItem::load()
+bool LauncherService::load()
 {
     DAppletBridge bridge(QStringLiteral("org.deepin.ds.dde-apps"));
     auto applet = bridge.applet();
@@ -64,25 +64,44 @@ bool LauncherItem::load()
     connect(applet, SIGNAL(appModelReadyChanged(bool)), &appsModel, SLOT(setReady(bool)));
 
     qCInfo(logApplet) << "Using dde-shell shared application model";
-    return DApplet::load();
-}
-
-bool LauncherItem::init()
-{
-    DApplet::init();
-
-    DQmlEngine().engine()->addImageProvider(QLatin1String("blurhash"), new BlurhashImageProvider);
-
-    QDBusConnection connection = QDBusConnection::sessionBus();
-    if (!connection.registerService(QStringLiteral("org.deepin.dde.Launcher1")) ||
-        !connection.registerObject(QStringLiteral("/org/deepin/dde/Launcher1"), &LauncherController::instance())) {
-        qCWarning(logApplet) << "Register D-Bus service failed";
-    } 
-    qCInfo(logApplet) << "LauncherItem initialization completed";
     return true;
 }
 
-D_APPLET_CLASS(LauncherItem)
+bool LauncherService::init()
+{
+    auto engine = DQmlEngine().engine();
+    if (!engine->imageProvider("blurhash"))
+        engine->addImageProvider("blurhash", new BlurhashImageProvider);
+    auto &controller = LauncherController::instance();
+    // A D-Bus request can arrive while the dock has no launcher entries.
+    connect(&controller, &LauncherController::Shown, this, [this] {
+        if (m_activePanelId.isEmpty())
+            LauncherController::instance().setVisible(false);
+    }, Qt::QueuedConnection);
+    auto connection = QDBusConnection::sessionBus();
+    if (connection.isConnected()) {
+        if (!connection.registerObject("/org/deepin/dde/Launcher1", &controller))
+            return false;
+        if (!connection.registerService("org.deepin.dde.Launcher1")) {
+            connection.unregisterObject("/org/deepin/dde/Launcher1");
+            return false;
+        }
+        m_registered = true;
+    }
+    return true;
+}
+
+void LauncherService::destroy()
+{
+    if (m_registered) {
+        auto bus = QDBusConnection::sessionBus();
+        bus.unregisterService("org.deepin.dde.Launcher1");
+        bus.unregisterObject("/org/deepin/dde/Launcher1");
+        m_registered = false;
+    }
+}
+
+D_APPLET_SERVICE(LauncherService, LauncherItem)
 }
 
 

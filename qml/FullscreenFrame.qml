@@ -18,6 +18,7 @@ import 'windowed' as WindowedLaunchpad
 InputEventItem {
     anchors.fill: parent
     objectName: "FullscreenFrame-InputEventItem"
+    property real panelThickness: 0
     inputMethodSource: searchEdit
     focus: true
 
@@ -94,6 +95,7 @@ InputEventItem {
 
         Shortcut {
             context: Qt.ApplicationShortcut
+            enabled: !!baseLayer.Window.window?.visible
             sequences: [StandardKey.HelpContents, "F1"]
             onActivated: LauncherController.showHelp()
             onActivatedAmbiguously: LauncherController.showHelp()
@@ -101,21 +103,19 @@ InputEventItem {
 
         Shortcut {
             context: Qt.ApplicationShortcut
+            enabled: !!baseLayer.Window.window?.visible
             sequences: ["Ctrl++", "Ctrl+="]
             onActivated: baseLayer.increaseIconScale()
         }
 
         Shortcut {
             context: Qt.ApplicationShortcut
+            enabled: !!baseLayer.Window.window?.visible
             sequences: ["Ctrl+-"]
             onActivated: baseLayer.decreaseIconScale()
         }
 
-        readonly property bool isHorizontalDock: DesktopIntegration.dockPosition === Qt.UpArrow || DesktopIntegration.dockPosition === Qt.DownArrow
-        readonly property int dockSpacing: {
-            var dock = DS.applet("org.deepin.ds.dock")
-            return isHorizontalDock ? dock.rootObject.height : dock.rootObject.width 
-        }
+        readonly property int dockSpacing: panelThickness
         leftPadding: (DesktopIntegration.dockPosition === Qt.LeftArrow ? dockSpacing : 0)
         rightPadding: (DesktopIntegration.dockPosition === Qt.RightArrow ? dockSpacing : 0)
         topPadding: (DesktopIntegration.dockPosition === Qt.UpArrow ? dockSpacing : 0) + 20
@@ -909,12 +909,12 @@ InputEventItem {
         }
 
         Connections {
-            target: LauncherController
+            target: baseLayer.Window.window
             function onVisibleChanged() {
-                if (LauncherController.visible) {
+                if (baseLayer.Window.window?.visible) {
                     baseLayer.forceActiveFocus()
                     Qt.callLater(() => {
-                        if (!baseLayer.activeFocus) {
+                        if (baseLayer.Window.window?.visible && !baseLayer.activeFocus) {
                             console.warn("[LaunchpadFocus] FullscreenFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
                         }
                     })
@@ -930,6 +930,9 @@ InputEventItem {
                 // reset(remove) keyboard focus
                 baseLayer.focus = true
             }
+        }
+        Connections {
+            target: LauncherController
             function onCurrentFrameChanged() {
                 if (LauncherController.currentFrame === "FullscreenFrame") {
                     listviewPage.changedByNonKeyboard = true

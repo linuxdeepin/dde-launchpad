@@ -25,6 +25,7 @@ InputEventItem {
 
     Shortcut {
         context: Qt.ApplicationShortcut
+        enabled: !!baseLayer.Window.window?.visible
         sequences: [StandardKey.HelpContents, "F1"]
         onActivated: LauncherController.showHelp()
         onActivatedAmbiguously: LauncherController.showHelp()
@@ -335,12 +336,12 @@ InputEventItem {
     }
 
     Connections {
-        target: LauncherController
+        target: baseLayer.Window.window
         function onVisibleChanged() {
-            if (LauncherController.visible) {
+            if (baseLayer.Window.window?.visible) {
                 baseLayer.forceActiveFocus()
                 Qt.callLater(() => {
-                    if (!baseLayer.activeFocus) {
+                    if (baseLayer.Window.window?.visible && !baseLayer.activeFocus) {
                         console.warn("[LaunchpadFocus] WindowedFrame: BUG_WARNING - baseLayer failed to acquire activeFocus after forceActiveFocus()!")
                     }
                 })

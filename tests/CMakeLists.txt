@@ -218,3 +218,15 @@ add_custom_target(coverage
     COMMENT "Run all tests and generate coverage report"
     VERBATIM
 )
+
+find_program(DDE_SHELL_EXECUTABLE dde-shell)
+find_program(DBUS_RUN_SESSION dbus-run-session)
+find_program(GDBUS gdbus)
+find_program(PYTHON3 python3)
+if(DDE_SHELL_EXECUTABLE AND DBUS_RUN_SESSION AND GDBUS AND PYTHON3)
+    add_test(NAME launcher_multiscreen
+        COMMAND ${DBUS_RUN_SESSION} --config-file=${CMAKE_CURRENT_SOURCE_DIR}/launcher-session.conf -- ${PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/launcher_multiscreen.py
+                ${CMAKE_BINARY_DIR} ${DDE_SHELL_EXECUTABLE})
+    set_tests_properties(launcher_multiscreen PROPERTIES TIMEOUT 20
+        ENVIRONMENT "QT_LOGGING_RULES=qml.info=true;DSG_DCONFIG_BACKEND_TYPE=FileBackend")
+endif()

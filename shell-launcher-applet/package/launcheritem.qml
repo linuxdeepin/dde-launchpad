@@ -22,30 +22,77 @@ AppletItem {
     property bool useColumnLayout: Panel.position % 2
     property int dockOrder: 12
     // 1:4 the distance between app : dock height; get width/height≈0.8
-    implicitWidth: useColumnLayout ? Panel.rootObject.dockSize : Panel.rootObject.dockItemMaxSize * 0.8
-    implicitHeight: useColumnLayout ? Panel.rootObject.dockItemMaxSize * 0.8 : Panel.rootObject.dockSize
+    implicitWidth: useColumnLayout ? Panel.dockSize : Panel.rootObject.dockItemMaxSize * 0.8
+    implicitHeight: useColumnLayout ? Panel.rootObject.dockItemMaxSize * 0.8 : Panel.dockSize
 
-   function toggleLauncher() {
-        LauncherController.visible = !LauncherController.visible
+    property bool removed: false
+    readonly property bool fullscreen: LauncherController.currentFrame !== "WindowedFrame"
+    readonly property bool opened: !removed && LauncherController.visible && Applet.service.activePanelId === Panel.id
+
+    // Keyboard and D-Bus activation reuse the last panel, defaulting to the main dock.
+    Connections {
+        target: LauncherController
+        function onVisibleChanged() {
+            if (LauncherController.visible && !launcher.removed && !Applet.service.activePanelId && Panel.compatibility)
+                Applet.service.activePanelId = Panel.id
+        }
+    }
+
+    function toggleLauncher() {
+        if (removed)
+            return
+        if (opened) {
+            LauncherController.visible = false
+        } else {
+            LauncherController.cancelHide()
+            Applet.service.activePanelId = Panel.id
+            LauncherController.visible = true
+        }
         toolTip.close()
     }
 
     Connections {
+        target: Applet
+        function onAboutToRemove() {
+            if (Applet.service.activePanelId === Panel.id) {
+                LauncherController.visible = false
+                Applet.service.activePanelId = ""
+            }
+            launcher.removed = true
+        }
+    }
+
+    Binding {
+        target: Panel
+        property: "launcherShown"
+        value: launcher.opened
+    }
+
+    property point iconPoint
+    function updateIconPoint() {
+        iconPoint = icon.mapToItem(null, 0, 0)
+    }
+    onXChanged: if (opened) updateIconPoint()
+    onYChanged: if (opened) updateIconPoint()
+    onOpenedChanged: if (opened) updateIconPoint()
+
+    function activate() {
+        const frame = fullscreen ? fullscreenFrame : windowedModeLauncher
+        if (opened && frame.visible) {
+            LauncherController.currentScreen = frame.screen.name
+            frame.requestActivate()
+        }
+    }
+
+    Connections {
         target: Panel.rootObject
-        function onDockCenterPartPosChanged()
-        {
-            updateLaunchpadPos()
-        }
-        function onWidthChanged() {
-            Qt.callLater(updateLaunchpadPos)
-        }
-        function onHeightChanged() {
-            Qt.callLater(updateLaunchpadPos)
+        function onDockCenterPartPosChanged() {
+            if (launcher.opened)
+                launcher.updateIconPoint()
         }
         function onViewDeactivated() {
-            if (LauncherController.visible) {
+            if (launcher.opened)
                 LauncherController.hideWithTimer()
-            }
         }
     }
 
@@ -56,31 +103,9 @@ AppletItem {
                 LauncherController.hideWithTimer()
         }
         function onLeftEdgeClicked(minOrder) {
-            if (launcher.dockOrder == minOrder) {
-                toggleLauncher()
-            }
+            if (launcher.dockOrder === minOrder)
+                launcher.toggleLauncher()
         }
-    }
-
-    property point itemPos: Qt.point(0, 0)
-    function updateItemPos()
-    {
-        var lX = icon.mapToItem(null, 0, 0).x
-        var lY = icon.mapToItem(null, 0, 0).y
-        launcher.itemPos = Qt.point(lX, lY)
-    }
-    function updateLaunchpadPos()
-    {
-        updateItemPos()
-        var launchpad = DS.applet("org.deepin.ds.launchpad")
-        if (!launchpad || !launchpad.rootObject)
-            return
-
-        launchpad.rootObject.windowedPos = launcher.itemPos
-    }
-    Component.onCompleted: {
-        updateLaunchpadPos()
-        assignDockScreen(launcher.fullscreenFrame)
     }
 
     function decrementPageIndex(pages) {
@@ -165,37 +190,6 @@ AppletItem {
         LauncherController.visible = false;
     }
 
-    function dockScreen() {
-        const dock = DS.applet("org.deepin.ds.dock")
-        if (!dock)
-            return null
-
-        for (const scr of Qt.application.screens) {
-            if (scr.name === dock.screenName)
-                return scr
-        }
-        return null
-    }
-
-    function assignDockScreen(window) {
-        if (!window)
-            return
-
-        const scr = dockScreen()
-        if (scr && window.screen !== scr)
-            window.screen = scr
-    }
-
-    // A singleshot timer
-    Timer {
-        id: reassignFullscreenFrameScreenTimer
-        interval: 100
-        repeat: false
-        onTriggered: {
-            assignDockScreen(launcher.fullscreenFrame)
-        }
-    }
-
     PanelToolTip {
         id: toolTip
         text: qsTr("launchpad")
@@ -206,24 +200,17 @@ AppletItem {
     property var fullscreenFrame: ApplicationWindow {
         objectName: "FullscreenFrameApplicationWindow"
         title: "org.deepin.ds.launchpad.fullscreen"
-        visible: LauncherController.visible && (LauncherController.currentFrame !== "WindowedFrame")
+        visible: launcher.opened && launcher.fullscreen
         // Set transparent on kwin will cause abnormal rounded corners in FolderPopup, Bug: 10219
         color: DesktopIntegration.isTreeLand() ? "transparent" : palette.window
         transientParent: null
-
-        Connections {
-            target: DS.applet("org.deepin.ds.dock")
-            function onScreenNameChanged() {
-                LauncherController.visible = false
-                reassignFullscreenFrameScreenTimer.start()
-            }
-        }
 
         DLayerShellWindow.anchors: DLayerShellWindow.AnchorBottom | DLayerShellWindow.AnchorTop | DLayerShellWindow.AnchorLeft | DLayerShellWindow.AnchorRight
         DLayerShellWindow.layer: DLayerShellWindow.LayerTop
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.exclusionZone: -1
         DLayerShellWindow.scope: "dde-shell/launchpad"
+        screen: Panel.rootObject.screen
 
         flags: {
             if (DebugHelper.useRegularWindow) return Qt.Window
@@ -238,14 +225,16 @@ AppletItem {
         DWindow.themeType: ApplicationHelper.DarkType
         DWindow.windowStartUpEffect: PlatformHandle.EffectOut
 
+        onScreenChanged: if (visible) Qt.callLater(launcher.activate)
         onVisibleChanged: {
             if (visible) {
-                requestActivate()
+                Qt.callLater(launcher.activate)
                 LauncherController.closeAllPopups()
             }
         }
 
         onActiveChanged: {
+            if (!visible || !launcher.opened) return
             if (LauncherController.currentFrame !== "FullscreenFrame") {
                 return
             }
@@ -262,6 +251,7 @@ AppletItem {
             anchors.fill: parent
             focus: true
             sourceComponent: FullscreenFrame {
+                panelThickness: Panel.dockSize
                 Accessible.id: "launcheritem_Pane"
                 objectName: "Loader_FullscreenFrame"
             }
@@ -292,56 +282,34 @@ AppletItem {
 
         objectName: "WindowedFrameApplicationWindow"
         title: "dde-shell/launchpad"
-        visible: LauncherController.visible && (LauncherController.currentFrame === "WindowedFrame")
+        visible: launcher.opened && !launcher.fullscreen
         width: 610
         height: 480
         transientParent: null
         color: "transparent"
 
-        readonly property int dockPosition: DesktopIntegration.dockPosition
-        readonly property bool dockIsHorizontal: dockPosition === Qt.UpArrow || dockPosition === Qt.DownArrow
         readonly property bool isDarkTheme: D.DTK.themeType === D.ApplicationHelper.DarkType
-        readonly property int dockThickness: dockIsHorizontal ? Panel.rootObject.height
-                                                             : Panel.rootObject.width
-        readonly property int dockEdgeMargin: {
-            const layer = Panel.rootObject.DLayerShellWindow
-            // The dock only sets a margin on its anchored edge.
-            return dockIsHorizontal ? layer.topMargin + layer.bottomMargin
-                                    : layer.leftMargin + layer.rightMargin
-        }
-        readonly property int dockReservedZone: DesktopIntegration.isTreeLand() ? Panel.rootObject.DLayerShellWindow.exclusionZone : 0
-
-        readonly property int dockExclusion: DesktopIntegration.dockSpacing
-                                              + Math.max(0, dockThickness + dockEdgeMargin - dockReservedZone)
-        readonly property int iconAlignOffset: {
-            const screenLength = dockIsHorizontal ? Screen.width : Screen.height
-            const dockLength = dockIsHorizontal ? Panel.rootObject.width : Panel.rootObject.height
-            // Convert the dock-local icon position to a screen-relative offset.
-            const iconOffset = (screenLength - dockLength) / 2 + (dockIsHorizontal ? itemPos.x : itemPos.y)
-            return Math.max(DesktopIntegration.dockSpacing,
-                Math.min(iconOffset, screenLength - (dockIsHorizontal ? width : height) - DesktopIntegration.dockSpacing))
-        }
-
-        DLayerShellWindow.anchors: {
-            switch (dockPosition) {
-            case Qt.RightArrow:
-                return DLayerShellWindow.AnchorRight | DLayerShellWindow.AnchorTop
-            case Qt.DownArrow:
-                return DLayerShellWindow.AnchorBottom | DLayerShellWindow.AnchorLeft
-            case Qt.UpArrow:
-            case Qt.LeftArrow:
-            default:
-                return DLayerShellWindow.AnchorTop | DLayerShellWindow.AnchorLeft
-            }
-        }
-        DLayerShellWindow.topMargin: dockPosition === Qt.UpArrow ? dockExclusion
-                                                                 : (dockIsHorizontal ? 0 : iconAlignOffset)
-        DLayerShellWindow.leftMargin: dockPosition === Qt.LeftArrow ? dockExclusion
-                                                                   : (dockIsHorizontal ? iconAlignOffset : 0)
-        DLayerShellWindow.rightMargin: dockPosition === Qt.RightArrow ? dockExclusion : 0
-        DLayerShellWindow.bottomMargin: dockPosition === Qt.DownArrow ? dockExclusion : 0
         DLayerShellWindow.keyboardInteractivity: DLayerShellWindow.KeyboardInteractivityOnDemand
         DLayerShellWindow.scope: "dde-shell/quick-launchpad"
+        screen: Panel.rootObject.screen
+
+        // LayerShell handles output origins, scale and the reserved zone.
+        readonly property int edge: Panel.position
+        readonly property bool vertical: edge === Dock.Left || edge === Dock.Right
+        readonly property int gap: DesktopIntegration.dockSpacing
+        readonly property int clearance: Panel.rootObject.popupOffset + gap
+        readonly property int along: {
+            const extent = vertical ? screen.height - height : screen.width - width
+            const offset = vertical ? (screen.height - Panel.rootObject.height) / 2 + launcher.iconPoint.y
+                                    : (screen.width - Panel.rootObject.width) / 2 + launcher.iconPoint.x
+            return Math.max(gap, Math.min(offset, extent - gap))
+        }
+        DLayerShellWindow.anchors: (edge === Dock.Right ? DLayerShellWindow.AnchorRight : DLayerShellWindow.AnchorLeft)
+                                | (edge === Dock.Bottom ? DLayerShellWindow.AnchorBottom : DLayerShellWindow.AnchorTop)
+        DLayerShellWindow.leftMargin: vertical ? (edge === Dock.Left ? clearance : 0) : along
+        DLayerShellWindow.topMargin: vertical ? along : (edge === Dock.Top ? clearance : 0)
+        DLayerShellWindow.rightMargin: edge === Dock.Right ? clearance : 0
+        DLayerShellWindow.bottomMargin: edge === Dock.Bottom ? clearance : 0
 
         flags: Qt.Window | Qt.FramelessWindowHint
         DWindow.themeType: D.DTK.themeType
@@ -385,16 +353,16 @@ AppletItem {
             anchors.fill: parent
         }
 
+        onScreenChanged: if (visible) Qt.callLater(launcher.activate)
         onVisibleChanged: {
             if (visible) {
-                assignDockScreen(windowedModeLauncher)
-                updateLaunchpadPos()
-                requestActivate()
+                Qt.callLater(launcher.activate)
                 LauncherController.closeAllPopups()
             }
         }
 
         onActiveChanged: {
+            if (!visible || !launcher.opened) return
             if (LauncherController.currentFrame !== "WindowedFrame")
                 return
             if (active) {
@@ -405,7 +373,7 @@ AppletItem {
         }
 
         onClosing: {
-            if (LauncherController.currentFrame === "WindowedFrame")
+            if (launcher.opened && !launcher.fullscreen)
                 LauncherController.visible = false
         }
     }
@@ -429,9 +397,9 @@ AppletItem {
         onVisibleChanged: {
             if (!visible) {
                 LauncherController.setAvoidHide(true)
-                if (LauncherController.currentFrame === "FullscreenFrame") {
-                    fullscreenFrame.requestActivate() 
-                } 
+                if (launcher.opened && launcher.fullscreen) {
+                    fullscreenFrame.requestActivate()
+                }
             }
         }
 
@@ -452,7 +420,7 @@ AppletItem {
                 Layout.fillWidth: true
                 Layout.topMargin: 20
                 Layout.bottomMargin: 10
-                
+
                 Button {
                     id: cancelButton
                     Accessible.id: "launcheritem_Button"
@@ -462,7 +430,7 @@ AppletItem {
                     onClicked: {
                         confirmUninstallDlg.close()
                     }
-                }               
+                }
                 WarningButton {
                     id: confirmButton
                     objectName: "ConfirmButton_2"
@@ -480,13 +448,12 @@ AppletItem {
 
     D.DciIcon {
         id: icon
+        onXChanged: if (launcher.opened) launcher.updateIconPoint()
+        onYChanged: if (launcher.opened) launcher.updateIconPoint()
         anchors.centerIn: parent
         name: Applet.iconName
-        scale: Panel.rootObject.dockItemMaxSize * 9 / 14 / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
-        // 9:14 (iconSize/dockHeight)
+        scale: Panel.rootObject.dockItemIconSize / Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE
         sourceSize: Qt.size(Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE, Dock.MAX_DOCK_TASKMANAGER_ICON_SIZE)
-        onXChanged: updateLaunchpadPos()
-        onYChanged: updateLaunchpadPos()
     }
 
     TapHandler {
