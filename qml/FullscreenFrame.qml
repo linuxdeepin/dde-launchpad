@@ -140,6 +140,30 @@ InputEventItem {
             }
         }
 
+        function focusCurrentPage() {
+            if (searchEdit.text !== "" || folderGridViewPopup.opened) {
+                listviewPage.focus = true
+                return
+            }
+            let page = pageArea.currentPageSource()
+            if (page && page.visible && page.gridView) {
+                page.gridView.forceActiveFocus()
+            } else {
+                listviewPage.focus = true
+            }
+        }
+
+        function ensureCurrentPageFocus() {
+            if (!LauncherController.visible || folderGridViewPopup.opened
+                    || searchEdit.text !== "" || searchEdit.activeFocus
+                    || !listviewPage.visible) {
+                return
+            }
+            let page = pageArea.currentPageSource()
+            if (page && page.visible && page.gridView)
+                page.gridView.forceActiveFocus()
+        }
+
         function tryToRemoveEmptyPage() {
             ItemArrangementProxyModel.removeEmptyPage()
         }
@@ -377,13 +401,463 @@ InputEventItem {
             }
 
             Item {
+                id: pageArea
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
 
+                property int pageSourceRevision: 0
+
+                function pageSourceAt(index) {
+                    return pageSources.itemAt(index)
+                }
+
+                function currentPageSource() {
+                    return pageSourceAt(listviewPage.currentIndex)
+                }
+
+                readonly property bool pagerAnimating: listviewPage.visible
+                    && (listviewPage.moving || listviewPage.flicking || listviewPage.dragging
+                        || Math.abs(listviewPage.contentX - listviewPage.currentIndex * listviewPage.width) > 1)
+
+                property bool pageDragTracking: false
+                property bool manualPageDragActive: false
+                property int manualPageDragSourceIndex: 0
+                property real pageDragStartX: 0
+                property real pageDragStartY: 0
+                property real pageDragStartContentX: 0
+
+                onPagerAnimatingChanged: {
+                    if (!pagerAnimating)
+                        Qt.callLater(baseLayer.ensureCurrentPageFocus)
+                }
+
+                function beginPageDrag(x, y) {
+                    if (!listviewPage.visible || !listviewPage.interactive || pagerAnimating
+                            || listviewPage.count <= 1 || folderGridViewPopup.visible
+                            || dndItem.currentlyDraggedId !== "") {
+                        return
+                    }
+                    pageDragTracking = true
+                    manualPageDragActive = false
+                    if (pageSnapBackAnimation.running)
+                        pageSnapBackAnimation.stop()
+                    manualPageDragSourceIndex = listviewPage.currentIndex
+                    pageDragStartX = x
+                    pageDragStartY = y
+                    pageDragStartContentX = listviewPage.contentX
+                }
+
+                function updatePageDrag(x, y) {
+                    if (!pageDragTracking)
+                        return
+                    let dx = x - pageDragStartX
+                    let dy = y - pageDragStartY
+                    if (!manualPageDragActive) {
+                        if (Math.abs(dx) < 12 || Math.abs(dx) <= Math.abs(dy))
+                            return
+                        manualPageDragActive = true
+                        if (!searchEdit.focus)
+                            baseLayer.focus = true
+                    }
+                    let maxContentX = Math.max(0, (listviewPage.count - 1) * listviewPage.width)
+                    listviewPage.contentX = Math.max(0, Math.min(maxContentX, pageDragStartContentX - dx))
+                }
+
+                function endPageDrag() {
+                    if (!pageDragTracking)
+                        return
+                    pageDragTracking = false
+                    if (!manualPageDragActive)
+                        return
+                    manualPageDragActive = false
+                    let source = manualPageDragSourceIndex
+                    let offset = listviewPage.contentX - source * listviewPage.width
+                    let target = source
+                    if (Math.abs(offset) > listviewPage.width * 0.2) {
+                        target += offset > 0 ? 1 : -1
+                        target = Math.max(0, Math.min(listviewPage.count - 1, target))
+                    }
+                    if (target !== listviewPage.currentIndex) {
+                        listviewPage.changedByNonKeyboard = true
+                        listviewPage.setCurrentIndex(target)
+                    } else {
+                        pageSnapBackAnimation.from = listviewPage.contentX
+                        pageSnapBackAnimation.to = target * listviewPage.width
+                        pageSnapBackAnimation.restart()
+                    }
+                }
+
+                function cancelPageDrag() {
+                    if (!pageDragTracking)
+                        return
+                    pageDragTracking = false
+                    if (manualPageDragActive) {
+                        manualPageDragActive = false
+                        pageSnapBackAnimation.from = listviewPage.contentX
+                        pageSnapBackAnimation.to = listviewPage.currentIndex * listviewPage.width
+                        pageSnapBackAnimation.restart()
+                    }
+                }
+
+                NumberAnimation {
+                    id: pageSnapBackAnimation
+                    target: listviewPage
+                    property: "contentX"
+                    duration: 180
+                    easing.type: Easing.OutQuad
+                }
+
                 ItemsPageModel {
                     id: itemPageModel
                     sourceModel: ItemArrangementProxyModel
+                }
+
+                // Keep the live page trees stationary. The page ListView only
+                // slides ShaderEffectSource snapshots of these fixed pages, so
+                // DciIcon/Button/Label items never get transform notifications
+                // or run polish/layout while the user is dragging pages.
+                Item {
+                    id: pageSourceHost
+                    anchors.fill: parent
+                    z: 2
+
+                    Repeater {
+                        id: pageSources
+                        model: itemPageModel
+                        onItemAdded: function(index, item) {
+                            pageArea.pageSourceRevision += 1
+                        }
+                        onItemRemoved: function(index, item) {
+                            pageArea.pageSourceRevision += 1
+                        }
+
+                        delegate: FocusScope {
+                            Accessible.id: "FullscreenFrame_FocusScope"
+                            id: listItem
+                            objectName: "launcherPage"
+                            x: 0
+                            y: 0
+                            width: pageSourceHost.width
+                            height: pageSourceHost.height
+
+                            property int viewIndex: index
+                            property alias gridViewIndex: gridViewContainer.currentIndex
+                            property alias snapshotSource: pageVisual
+                            property alias gridView: gridViewContainer
+                            readonly property bool isCurrentPage: viewIndex === listviewPage.currentIndex
+
+                            // Only expose the current page to input while the
+                            // page pager is at rest, or the drag-start page
+                            // while a manual drag is in progress. Snapshot
+                            // rendering still works when the live source is
+                            // not visible.
+                            visible: listviewPage.visible
+                                  && viewIndex === (pageArea.manualPageDragActive
+                                          ? pageArea.manualPageDragSourceIndex
+                                          : listviewPage.currentIndex)
+                                  && (pageArea.manualPageDragActive || !pageArea.pagerAnimating)
+
+                            SortProxyModel {
+                                id: proxyModel
+                                sourceModel: MultipageSortFilterProxyModel {
+                                    filterOnlyMode: true
+                                    sourceModel: ItemArrangementProxyModel
+                                    pageId: viewIndex
+                                    folderId: 0
+                                }
+                                sortRole: ItemArrangementProxyModel.IndexInPageRole
+                                sortColumn: 0
+                            }
+
+                            Item {
+                                id: pageVisual
+                                anchors.fill: parent
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton | Qt.LeftButton
+                                    enabled: !folderGridViewPopup.visible
+                                    onClicked: function(mouse) {
+                                        // FIXME: prevent the bug:https://bugreports.qt.io/browse/QTBUG-125139;
+                                        if (mouse.button === Qt.RightButton) {
+                                            mouse.accepted = false;
+                                        } else if (!DebugHelper.avoidHideWindow) {
+                                            LauncherController.visible = false
+                                        }
+                                    }
+                                }
+
+                                GridViewContainer {
+                                    Accessible.id: "FullscreenFrame_Pane"
+                                    id: gridViewContainer
+                                    objectName: "gridViewContainer"
+                                    anchors.fill: parent
+                                    rows: 4
+                                    columns: 8
+                                    paddingColumns: 0.5
+                                    model: proxyModel
+                                    padding: 10
+                                    interactive: false
+                                    focus: true
+
+                                    function checkPageSwitchState() {
+                                        if (listItem.viewIndex !== listviewPage.currentIndex)
+                                            return
+                                        if (listviewPage.previousIndex === -1) {
+                                            listviewPage.previousIndex = listviewPage.currentIndex
+                                            return
+                                        }
+                                        // 如果是通过非键盘方式(滚轮/indicator)翻页，始终将焦点设置到第一个应用
+                                        if (listviewPage.changedByNonKeyboard) {
+                                            gridViewContainer.setPreviousPageSwitch(false)
+                                            listviewPage.changedByNonKeyboard = false
+                                        } else if (listviewPage.currentIndex + 1 === listviewPage.previousIndex || (listviewPage.previousIndex === 0 && listviewPage.currentIndex === listviewPage.count - 1)) {
+                                            gridViewContainer.setPreviousPageSwitch(true)
+                                        } else {
+                                            gridViewContainer.setPreviousPageSwitch(false)
+                                        }
+                                        // 延迟更新previousIndex，避免重复处理
+                                        Qt.callLater(function() {
+                                            listviewPage.previousIndex = listviewPage.currentIndex
+                                        })
+                                    }
+                                    Keys.onLeftPressed: function(event) {
+                                        event.accepted = true
+
+                                        let count = proxyModel.count
+                                        if (count === 0) {
+                                            return
+                                        }
+
+                                        let current = gridViewContainer.currentIndex
+                                        if (current > 0) {
+                                            gridViewContainer.currentIndex = current - 1
+                                            return
+                                        }
+
+                                        let pageCount = itemPageModel.rowCount()
+                                        if (pageCount <= 1) {
+                                            gridViewContainer.currentIndex = count - 1
+                                            return
+                                        }
+
+                                        listviewPage.changedByNonKeyboard = false
+                                        listviewPage.previousIndex = listItem.viewIndex
+
+                                        if (listItem.viewIndex === 0) {
+                                            // is the 1st page, go to last page
+                                            listviewPage.setCurrentIndex(pageCount - 1)
+                                        } else {
+                                            // not the 1st page, simply use SwipeView default behavior
+                                            listviewPage.setCurrentIndex(listItem.viewIndex - 1)
+                                        }
+                                    }
+                                    Keys.onRightPressed: function(event) {
+                                        event.accepted = true
+
+                                        let count = proxyModel.count
+                                        if (count === 0) {
+                                            return
+                                        }
+
+                                        let current = gridViewContainer.currentIndex
+                                        if (current < count - 1) {
+                                            gridViewContainer.currentIndex = current + 1
+                                            return
+                                        }
+
+                                        let pageCount = itemPageModel.rowCount()
+                                        if (pageCount <= 1) {
+                                            gridViewContainer.currentIndex = 0
+                                            return
+                                        }
+
+                                        listviewPage.changedByNonKeyboard = false
+
+                                        if (listItem.viewIndex === (pageCount - 1) && pageCount > 1) {
+                                            // is the last page, go to first page
+                                            // mark this as a "next page" switch so that checkPageSwitchState
+                                            // will select the first item on the target page
+                                            listviewPage.previousIndex = 0
+                                            listviewPage.setCurrentIndex(0)
+                                        } else {
+                                            // switch to the next page in order and also treat it as "next page"
+                                            let nextPageIndex = listItem.viewIndex + 1
+                                            listviewPage.previousIndex = nextPageIndex
+                                            listviewPage.setCurrentIndex(nextPageIndex)
+                                        }
+                                    }
+                                    activeGridViewFocusOnTab: listItem.isCurrentPage
+                                    itemMove: Transition {
+                                        id: itemMoveTransition
+                                        enabled: false
+                                        NumberAnimation {
+                                            properties: "x,y"
+                                            duration: 200
+                                            easing.type: Easing.OutQuad
+                                        }
+                                    }
+                                    delegate: DropArea {
+                                        Keys.forwardTo: [iconItemDelegate]
+
+                                        property bool isDragHover: false
+
+                                        visible: !folderGridViewPopup.visible || folderGridViewPopup.currentFolderId !== Number(model.desktopId.replace("internal/folders/", ""))
+                                        width: gridViewContainer.cellWidth
+                                        height: gridViewContainer.cellHeight
+                                        onEntered: function (drag) {
+                                            if (folderGridViewPopup.opened) {
+                                                folderGridViewPopup.close()
+                                            }
+                                            let dragId = drag.getDataAsString("text/x-dde-launcher-dnd-desktopId")
+                                            if (dragId !== model.desktopId) {
+                                                isDragHover = true
+                                            }
+                                            dndDropEnterTimer.dragId = dragId
+                                            dndDropEnterTimer.restart()
+                                        }
+                                        onExited: {
+                                            isDragHover = false
+                                            dndDropEnterTimer.stop()
+                                            dndDropEnterTimer.dragId = ""
+                                        }
+                                        onDropped: function (drop) {
+                                            isDragHover = false
+                                            dndDropEnterTimer.stop()
+                                            dndDropEnterTimer.dragId = ""
+                                            let dragId = drop.getDataAsString("text/x-dde-launcher-dnd-desktopId")
+                                            let op = 0
+                                            let sideOpPadding = width / 4
+                                            if (drop.x < sideOpPadding) {
+                                                op = -1
+                                            } else if (drop.x > (width - sideOpPadding)) {
+                                                op = 1
+                                            }
+                                            if (op === 0) {
+                                                dndItem.mergeAnimTargetIcon = dndItem.currentlyDraggedIconName
+                                                dndItem.mergeAnimTargetIcon2 = !folderIcons ? iconItemDelegate.iconSource : ""
+                                                let cursorScene = mapToItem(null, drop.x, drop.y)
+                                                let hs = dndItem.Drag.hotSpot
+                                                dndItem.mergeAnimStartX = cursorScene.x - hs.x + dndItem.mergeSize / 2
+                                                dndItem.mergeAnimStartY = cursorScene.y - hs.y + dndItem.mergeSize / 2
+                                                dndItem.mergeAnimPending = true
+                                            }
+                                            dropOnItem(dragId, model.desktopId, op)
+                                            proxyModel.sort(0)
+                                        }
+
+                                        Timer {
+                                            id: dndDropEnterTimer
+                                            interval: 400
+                                            property string dragId: ""
+                                            onTriggered: function() {
+                                                if (dragId === "") return
+                                                let op = 0
+                                                let sideOpPadding = width / 4
+                                                if (drag.x < sideOpPadding) {
+                                                    op = -1
+                                                } else if (drag.x > (width - sideOpPadding)) {
+                                                    op = 1
+                                                }
+                                                if (op === 0) {
+                                                    dndDropEnterTimer.restart()
+                                                    return
+                                                }
+                                                dropOnItem(dragId, model.desktopId, op)
+                                                proxyModel.sort(0)
+                                            }
+                                        }
+
+                                        IconItemDelegate {
+                                            Accessible.id: "FullscreenFrame_Pane_2"
+                                            id: iconItemDelegate
+                                            anchors {
+                                                fill: parent
+                                                margins: 5
+                                            }
+                                            enabled: !folderGridViewPopup.visible
+                                            dndEnabled: !folderGridViewPopup.opened
+                                            isDragHover: parent.isDragHover
+                                            Drag.mimeData: Helper.generateDragMimeData(model.desktopId)
+                                            opacity: dndItem.currentlyDraggedId !== model.desktopId ? 1 : 0
+                                            iconSource: (iconName && iconName !== "") ? iconName : "application-x-desktop"
+                                            icons: folderIcons
+                                            iconScaleFactor: baseLayer.iconScaleFactor
+                                            transformOrigin: Item.Center
+                                            onItemClicked: {
+                                                launchApp(desktopId)
+                                            }
+                                            onFolderClicked: {
+                                                let idStr = model.desktopId
+                                                let idNum = Number(idStr.replace("internal/folders/", ""))
+                                                let itemPos = mapToItem(baseLayer, x, y)
+                                                folderGridViewPopup.currentFolderId = idNum
+                                                folderGridViewPopup.startPointX = itemPos.x + width / 2
+                                                folderGridViewPopup.startPointY = itemPos.y + height / 2
+                                                folderGridViewPopup.open()
+                                                folderGridViewPopup.folderName = model.display.startsWith("internal/category/") ? getCategoryName(model.display.substring(18)) : model.display
+                                                console.log("open folder id:" + idNum)
+                                            }
+                                            onMenuTriggered: {
+                                                showContextMenu(this, model)
+                                                baseLayer.focus = true
+                                            }
+                                        }
+                                    }
+                                    Connections {
+                                        target: listviewPage
+                                        function onCurrentIndexChanged() {
+                                            gridViewContainer.checkPageSwitchState()
+                                        }
+                                    }
+                                    Connections {
+                                        target: dropArea
+                                        function onDropped() {
+                                            gridViewContainer.checkPageSwitchState()
+                                        }
+                                    }
+                                    Timer {
+                                        id: delayedEnableItemMoveTimer
+                                        interval: 100
+                                        onTriggered: function() {
+                                            itemMoveTransition.enabled = true
+                                        }
+                                    }
+                                    Connections {
+                                        target: LauncherController
+                                        function onCurrentFrameChanged() {
+                                            // Disable itemMoveTransition on launch for bug https://pms.uniontech.com/bug-view-270945.html
+                                            if (LauncherController.currentFrame === "WindowedFrame") {
+                                                itemMoveTransition.enabled = false
+                                            } else {
+                                                delayedEnableItemMoveTimer.restart()
+                                            }
+                                        }
+                                    }
+                                    Component.onCompleted: {
+                                        if (LauncherController.currentFrame === "FullscreenFrame") {
+                                            itemMoveTransition.enabled = true
+                                        }
+                                        gridViewContainer.checkPageSwitchState()
+                                    }
+                                    Component.onDestruction: {
+                                    }
+                                }
+                            }
+
+                            // Permanently hide the live page visuals; ListView
+                            // ShaderEffectSource delegates draw the snapshots.
+                            // hideSource keeps pointer/keyboard input working.
+                            ShaderEffectSource {
+                                anchors.fill: parent
+                                sourceItem: pageVisual
+                                hideSource: true
+                                visible: false
+                                live: false
+                            }
+                        }
+                    }
                 }
 
                 ListView {
@@ -392,13 +866,14 @@ InputEventItem {
                     objectName: "ListviewPage"
 
                     anchors.fill: parent
+                    z: 0
                     snapMode: ListView.SnapOneItem
                     orientation: ListView.Horizontal
                     highlightRangeMode: ListView.StrictlyEnforceRange
                     highlightFollowsCurrentItem: true
                     highlightMoveDuration: 200
                     highlightMoveVelocity: -1
-                    cacheBuffer: width * 2
+                    cacheBuffer: width
 
                     activeFocusOnTab: true
                     focus: true
@@ -420,6 +895,20 @@ InputEventItem {
                     }
                     onMovementEnded: {
                         isDragging = false
+                        Qt.callLater(baseLayer.ensureCurrentPageFocus)
+                    }
+                    onFlickEnded: {
+                        Qt.callLater(baseLayer.ensureCurrentPageFocus)
+                    }
+                    onCurrentIndexChanged: {
+                        Qt.callLater(baseLayer.ensureCurrentPageFocus)
+                    }
+                    onActiveFocusChanged: {
+                        if (activeFocus && searchEdit.text === "" && !folderGridViewPopup.opened) {
+                            let page = pageArea.currentPageSource()
+                            if (page && page.visible && page.gridView)
+                                page.gridView.forceActiveFocus()
+                        }
                     }
                     
                     function setCurrentIndex(index) {
@@ -431,304 +920,109 @@ InputEventItem {
                     property bool changedByNonKeyboard: false
                     model: itemPageModel
 
-                    delegate: FocusScope {
-                        Accessible.id: "FullscreenFrame_FocusScope"
-                        id: listItem
+                    delegate: ShaderEffectSource {
+                        id: pageSnapshot
                         width: listviewPage.width
                         height: listviewPage.height
-
-                        property int viewIndex: index
-                        property alias gridViewIndex: gridViewContainer.currentIndex
-                        SortProxyModel {
-                            id: proxyModel
-                            sourceModel: MultipageSortFilterProxyModel {
-                                filterOnlyMode: true
-                                sourceModel: ItemArrangementProxyModel
-                                pageId: viewIndex
-                                folderId: 0
-                            }
-                            sortRole: ItemArrangementProxyModel.IndexInPageRole
-                            sortColumn: 0
+                        sourceItem: {
+                            pageArea.pageSourceRevision
+                            let page = pageSources.itemAt(index)
+                            return page ? page.snapshotSource : null
                         }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.RightButton | Qt.LeftButton
-                            enabled: !folderGridViewPopup.visible
-                            onClicked: function(mouse) {
-                                // FIXME: prevent the bug:https://bugreports.qt.io/browse/QTBUG-125139;
-                                if (mouse.button === Qt.RightButton) {
-                                    mouse.accepted = false;
-                                } else if (!DebugHelper.avoidHideWindow) {
-                                    LauncherController.visible = false
-                                }
-                            }
-                        }
-
-                        GridViewContainer {
-                            Accessible.id: "FullscreenFrame_Pane"
-                            id: gridViewContainer
-                            objectName: "gridViewContainer"
-                            anchors.fill: parent
-                            rows: 4
-                            columns: 8
-                            paddingColumns: 0.5
-                            model: proxyModel
-                            padding: 10
-                            interactive: false
-                            focus: true
-
-                            function checkPageSwitchState() {
-                                if (listItem.viewIndex !== listviewPage.currentIndex)
-                                    return
-                                if (listviewPage.previousIndex === -1) {
-                                    listviewPage.previousIndex = listviewPage.currentIndex
-                                    return
-                                }
-                                // 如果是通过非键盘方式(滚轮/indicator)翻页，始终将焦点设置到第一个应用
-                                if (listviewPage.changedByNonKeyboard) {
-                                    gridViewContainer.setPreviousPageSwitch(false)
-                                    listviewPage.changedByNonKeyboard = false
-                                } else if (listviewPage.currentIndex + 1 === listviewPage.previousIndex || (listviewPage.previousIndex === 0 && listviewPage.currentIndex === listviewPage.count - 1)) {
-                                    gridViewContainer.setPreviousPageSwitch(true)
-                                } else {
-                                    gridViewContainer.setPreviousPageSwitch(false)
-                                }
-                                // 延迟更新previousIndex，避免重复处理
-                                Qt.callLater(function() {
-                                    listviewPage.previousIndex = listviewPage.currentIndex
-                                })
-                            }
-                            Keys.onLeftPressed: function(event) {
-                                event.accepted = true
-
-                                let count = proxyModel.count
-                                if (count === 0) {
-                                    return
-                                }
-
-                                let current = gridViewContainer.currentIndex
-                                if (current > 0) {
-                                    gridViewContainer.currentIndex = current - 1
-                                    return
-                                }
-
-                                let pageCount = itemPageModel.rowCount()
-                                if (pageCount <= 1) {
-                                    gridViewContainer.currentIndex = count - 1
-                                    return
-                                }
-
-                                listviewPage.changedByNonKeyboard = false
-                                listviewPage.previousIndex = listItem.viewIndex
-
-                                if (listItem.viewIndex === 0) {
-                                    // is the 1st page, go to last page
-                                    listviewPage.setCurrentIndex(pageCount - 1)
-                                } else {
-                                    // not the 1st page, simply use SwipeView default behavior
-                                    listviewPage.setCurrentIndex(listItem.viewIndex - 1)
-                                }
-                            }
-                            Keys.onRightPressed: function(event) {
-                                event.accepted = true
-
-                                let count = proxyModel.count
-                                if (count === 0) {
-                                    return
-                                }
-
-                                let current = gridViewContainer.currentIndex
-                                if (current < count - 1) {
-                                    gridViewContainer.currentIndex = current + 1
-                                    return
-                                }
-
-                                let pageCount = itemPageModel.rowCount()
-                                if (pageCount <= 1) {
-                                    gridViewContainer.currentIndex = 0
-                                    return
-                                }
-
-                                listviewPage.changedByNonKeyboard = false
-
-                                if (listItem.viewIndex === (pageCount - 1) && pageCount > 1) {
-                                    // is the last page, go to first page
-                                    // mark this as a "next page" switch so that checkPageSwitchState
-                                    // will select the first item on the target page
-                                    listviewPage.previousIndex = 0
-                                    listviewPage.setCurrentIndex(0)
-                                } else {
-                                    // switch to the next page in order and also treat it as "next page"
-                                    let nextPageIndex = listItem.viewIndex + 1
-                                    listviewPage.previousIndex = nextPageIndex
-                                    listviewPage.setCurrentIndex(nextPageIndex)
-                                }
-                            }
-                            opacity: folderGridViewPopup.visible ? 0.2 : 1
-                            Behavior on opacity {
-                                NumberAnimation { duration: 200; easing.type: Easing.OutQuad }
-                            }
-                            activeGridViewFocusOnTab: listviewPage.ListView.isCurrentItem
-                            itemMove: Transition {
-                                id: itemMoveTransition
-                                enabled: false
-                                NumberAnimation {
-                                    properties: "x,y"
-                                    duration: 200
-                                    easing.type: Easing.OutQuad
-                                }
-                            }
-                            delegate: DropArea {
-                                Keys.forwardTo: [iconItemDelegate]
-
-                                property bool isDragHover: false
-
-                                visible: !folderGridViewPopup.visible || folderGridViewPopup.currentFolderId !== Number(model.desktopId.replace("internal/folders/", ""))
-                                width: gridViewContainer.cellWidth
-                                height: gridViewContainer.cellHeight
-                                onEntered: function (drag) {
-                                    if (folderGridViewPopup.opened) {
-                                        folderGridViewPopup.close()
-                                    }
-                                    let dragId = drag.getDataAsString("text/x-dde-launcher-dnd-desktopId")
-                                    if (dragId !== model.desktopId) {
-                                        isDragHover = true
-                                    }
-                                    dndDropEnterTimer.dragId = dragId
-                                    dndDropEnterTimer.restart()
-                                }
-                                onExited: {
-                                    isDragHover = false
-                                    dndDropEnterTimer.stop()
-                                    dndDropEnterTimer.dragId = ""
-                                }
-                                onDropped: function (drop) {
-                                    isDragHover = false
-                                    dndDropEnterTimer.stop()
-                                    dndDropEnterTimer.dragId = ""
-                                    let dragId = drop.getDataAsString("text/x-dde-launcher-dnd-desktopId")
-                                    let op = 0
-                                    let sideOpPadding = width / 4
-                                    if (drop.x < sideOpPadding) {
-                                        op = -1
-                                    } else if (drop.x > (width - sideOpPadding)) {
-                                        op = 1
-                                    }
-                                    if (op === 0) {
-                                        dndItem.mergeAnimTargetIcon = dndItem.currentlyDraggedIconName
-                                        dndItem.mergeAnimTargetIcon2 = !folderIcons ? iconItemDelegate.iconSource : ""
-                                        let cursorScene = mapToItem(null, drop.x, drop.y)
-                                        let hs = dndItem.Drag.hotSpot
-                                        dndItem.mergeAnimStartX = cursorScene.x - hs.x + dndItem.mergeSize / 2
-                                        dndItem.mergeAnimStartY = cursorScene.y - hs.y + dndItem.mergeSize / 2
-                                        dndItem.mergeAnimPending = true
-                                    }
-                                    dropOnItem(dragId, model.desktopId, op)
-                                    proxyModel.sort(0)
-                                }
-
-                                Timer {
-                                    id: dndDropEnterTimer
-                                    interval: 400
-                                    property string dragId: ""
-                                    onTriggered: function() {
-                                        if (dragId === "") return
-                                        let op = 0
-                                        let sideOpPadding = width / 4
-                                        if (drag.x < sideOpPadding) {
-                                            op = -1
-                                        } else if (drag.x > (width - sideOpPadding)) {
-                                            op = 1
-                                        }
-                                        if (op === 0) {
-                                            dndDropEnterTimer.restart()
-                                            return
-                                        }
-                                        dropOnItem(dragId, model.desktopId, op)
-                                        proxyModel.sort(0)
-                                    }
-                                }
-
-                                IconItemDelegate {
-                                    Accessible.id: "FullscreenFrame_Pane_2"
-                                    id: iconItemDelegate
-                                    anchors {
-                                        fill: parent
-                                        margins: 5
-                                    }
-                                    enabled: !folderGridViewPopup.visible
-                                    dndEnabled: !folderGridViewPopup.opened
-                                    isDragHover: parent.isDragHover
-                                    Drag.mimeData: Helper.generateDragMimeData(model.desktopId)
-                                    opacity: dndItem.currentlyDraggedId !== model.desktopId ? 1 : 0
-                                    iconSource: (iconName && iconName !== "") ? iconName : "application-x-desktop"
-                                    icons: folderIcons
-                                    iconScaleFactor: baseLayer.iconScaleFactor
-                                    transformOrigin: Item.Center
-                                    onItemClicked: {
-                                        launchApp(desktopId)
-                                    }
-                                    onFolderClicked: {
-                                        let idStr = model.desktopId
-                                        let idNum = Number(idStr.replace("internal/folders/", ""))
-                                        let itemPos = mapToItem(baseLayer, x, y)
-                                        folderGridViewPopup.currentFolderId = idNum
-                                        folderGridViewPopup.startPointX = itemPos.x + width / 2
-                                        folderGridViewPopup.startPointY = itemPos.y + height / 2
-                                        folderGridViewPopup.open()
-                                        folderGridViewPopup.folderName = model.display.startsWith("internal/category/") ? getCategoryName(model.display.substring(18)) : model.display
-                                        console.log("open folder id:" + idNum)
-                                    }
-                                    onMenuTriggered: {
-                                        showContextMenu(this, model)
-                                        baseLayer.focus = true
-                                    }
-                                }
-                            }
-                            Connections {
-                                target: listviewPage
-                                function onCurrentIndexChanged() {
-                                    gridViewContainer.checkPageSwitchState()
-                                }
-                            }
-                            Connections {
-                                target: dropArea
-                                function onDropped() {
-                                    gridViewContainer.checkPageSwitchState()
-                                }
-                            }
-                            Timer {
-                                id: delayedEnableItemMoveTimer
-                                interval: 100
-                                onTriggered: function() {
-                                    itemMoveTransition.enabled = true
-                                }
-                            }
-                            Connections {
-                                target: LauncherController
-                                function onCurrentFrameChanged() {
-                                    // Disable itemMoveTransition on launch for bug https://pms.uniontech.com/bug-view-270945.html
-                                    if (LauncherController.currentFrame === "WindowedFrame") {
-                                        itemMoveTransition.enabled = false
-                                    } else {
-                                        delayedEnableItemMoveTimer.restart()
-                                    }
-                                }
-                            }
-                            Component.onCompleted: {
-                                if (LauncherController.currentFrame === "FullscreenFrame") {
-                                    itemMoveTransition.enabled = true
-                                }
-                                gridViewContainer.checkPageSwitchState()
-                            }
-                            Component.onDestruction: {
-                            }                            
+                        hideSource: true
+                        live: true
+                        smooth: true
+                        opacity: folderGridViewPopup.visible ? 0.2 : 1
+                        Behavior on opacity {
+                            NumberAnimation { duration: 200; easing.type: Easing.OutQuad }
                         }
                     }
 
                     Component.onCompleted: {
                         listviewPage.setCurrentIndex(0)
+                    }
+                }
+
+                // During page animations, prevent pointer events from falling
+                // through to the ListView delegate snapshots underneath.
+                MouseArea {
+                    id: pageInteractionBlocker
+                    anchors.fill: parent
+                    z: 1
+                    visible: pageArea.pagerAnimating && !pageArea.manualPageDragActive
+                    enabled: visible
+                    acceptedButtons: Qt.AllButtons
+                    hoverEnabled: true
+                    preventStealing: true
+                }
+
+                // Page dragging must work over the GridView/TapHandler area
+                // as well as the empty margins. Child icon drags keep their own
+                // grab, so dragging an app icon still starts drag-and-drop.
+                DragHandler {
+                    id: pageDragHandler
+                    target: null
+                    enabled: listviewPage.visible && listviewPage.interactive
+                        && (!pageArea.pagerAnimating || pageArea.manualPageDragActive)
+                    // QtWayland can report pointer devices as TouchPad; accept
+                    // every pointer device rather than excluding them.
+                    acceptedDevices: PointerDevice.AllDevices
+                    acceptedButtons: Qt.LeftButton
+                    onActiveChanged: {
+                        if (active) {
+                            pageArea.beginPageDrag(centroid.scenePressPosition.x,
+                                                   centroid.scenePressPosition.y)
+                            pageArea.updatePageDrag(centroid.scenePosition.x,
+                                                    centroid.scenePosition.y)
+                        } else {
+                            pageArea.endPageDrag()
+                        }
+                    }
+                    onCentroidChanged: {
+                        if (active) {
+                            pageArea.updatePageDrag(centroid.scenePosition.x,
+                                                    centroid.scenePosition.y)
+                        }
+                    }
+                    onCanceled: {
+                        pageArea.cancelPageDrag()
+                    }
+                }
+
+                // Catch wheel events that land on icon delegates/backgrounds in
+                // the live source page (which is now a sibling of the ListView).
+                WheelHandler {
+                    id: pageWheelHandler
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: function(event) {
+                        if (!listviewPage.visible || searchEdit.text !== "")
+                            return
+                        if (folderGridViewPopup.visible || dndItem.currentlyDraggedId !== "")
+                            return
+                        if (flipPageDelay.running || pageArea.manualPageDragActive || pageArea.pagerAnimating)
+                            return
+                        let xDelta = event.angleDelta.x / 8
+                        let yDelta = event.angleDelta.y / 8
+                        if (xDelta === 0 && yDelta === 0) {
+                            xDelta = event.pixelDelta.x / 8
+                            yDelta = event.pixelDelta.y / 8
+                        }
+                        let toPage = 0
+                        if (yDelta !== 0)
+                            toPage = yDelta > 0 ? -1 : 1
+                        else if (xDelta !== 0)
+                            toPage = xDelta > 0 ? 1 : -1
+                        if (toPage === 0)
+                            return
+                        event.accepted = true
+                        flipPageDelay.start()
+                        if (!searchEdit.focus)
+                            baseLayer.focus = true
+                        listviewPage.changedByNonKeyboard = true
+                        if (toPage < 0)
+                            decrementPageIndex(listviewPage)
+                        else
+                            incrementPageIndex(listviewPage)
                     }
                 }
 
@@ -807,7 +1101,7 @@ InputEventItem {
                 KeyNavigation.down: KeyNavigation.up
                 Keys.onReturnPressed: {
                     if (searchEdit.text === "") {
-                        listviewPage.focus = true
+                        baseLayer.focusCurrentPage()
                     } else {
                         searchResultGridViewContainer.currentItem?.itemClicked()
                     }
@@ -901,7 +1195,7 @@ InputEventItem {
                 case Qt.Key_Right:
                 case Qt.Key_Enter:
                 case Qt.Key_Return:
-                    listviewPage.focus = true
+                    baseLayer.focusCurrentPage()
                 }
             }
         }
@@ -928,8 +1222,9 @@ InputEventItem {
                 }
                 // clear searchEdit text
                 searchEdit.text = ""
-                if (listviewPage.currentItem) {
-                    listviewPage.currentItem.gridViewIndex = 0
+                let currentPage = pageArea.currentPageSource()
+                if (currentPage) {
+                    currentPage.gridViewIndex = 0
                 }
                 // close folder popup
                 if (folderGridViewPopup.visible) folderGridViewPopup.close()
