@@ -185,7 +185,7 @@ InputEventItem {
             Layout.fillWidth: true
             Layout.preferredWidth: 365
             Layout.alignment: Qt.AlignTop
-            Layout.leftMargin: 0
+            Layout.leftMargin: 10
             Layout.rightMargin: 0
             sourceComponent: bottomBar.searchEdit.text === "" ? analysisViewCom
                 : searchResultViewCom
