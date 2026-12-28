@@ -59,9 +59,9 @@ Control {
             Accessible.role: Accessible.Pane
 
             KeyNavigation.tab: nextKeyTabTarget
-            Layout.alignment: Qt.AlignRight
+            Layout.alignment: Qt.AlignLeft
+            paddingColumns: Math.max(0, Math.floor((control.width - cellWidth * columns) / columns))
             Layout.topMargin: 10
-            Layout.rightMargin: 10
             Layout.preferredHeight: searchResultViewContainer.height
             Layout.preferredWidth: searchResultViewContainer.width
             interactive: true
