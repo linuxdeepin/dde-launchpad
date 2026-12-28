@@ -65,6 +65,8 @@ Control {
             Layout.preferredHeight: searchResultViewContainer.height
             Layout.preferredWidth: searchResultViewContainer.width
             interactive: true
+            // Fit the grid within the available width to avoid clipping icons.
+            paddingColumns: Math.max(0, Math.floor((control.width - Layout.rightMargin - cellWidth * columns) / columns))
             alwaysShowHighlighted: true
 
             model: delegateSearchResultModel
