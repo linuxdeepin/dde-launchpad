@@ -17,6 +17,7 @@ class LauncherController : public QObject
 
     Q_PROPERTY(bool visible READ visible WRITE setVisible NOTIFY visibleChanged)
     Q_PROPERTY(QString currentFrame READ currentFrame WRITE setCurrentFrame NOTIFY currentFrameChanged)
+    Q_PROPERTY(QString loadedFrame READ loadedFrame NOTIFY loadedFrameChanged)
     Q_PROPERTY(QString currentScreen READ currentScreen WRITE setCurrentScreen NOTIFY currentScreenChanged)
 
     QML_NAMED_ELEMENT(LauncherController)
@@ -46,6 +47,7 @@ public:
     bool isFullScreenFrame() const;
     QString currentFrame() const;
     void setCurrentFrame(const QString & frame);
+    QString loadedFrame() const { return m_loadedFrame; }
     QString currentScreen() const;
     void setCurrentScreen(const QString & screen);
 
@@ -60,6 +62,7 @@ public:
 
 signals:
     void currentFrameChanged();
+    void loadedFrameChanged();
     void currentScreenChanged();
     void visibleChanged(bool visible);
 
@@ -83,7 +86,11 @@ signals:
 private:
     explicit LauncherController(QObject *parent=nullptr);
 
+    void setLoadedFrame(const QString &frame);
+
     QTimer *m_timer;
+    QTimer *m_unloadTimer;
+    QString m_loadedFrame;
     Launcher1Adaptor * m_launcher1Adaptor;
     bool m_visible;
     bool m_showPending = false;

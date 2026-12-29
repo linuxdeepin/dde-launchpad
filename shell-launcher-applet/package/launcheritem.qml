@@ -261,6 +261,7 @@ AppletItem {
         Loader {
             anchors.fill: parent
             focus: true
+            active: LauncherController.loadedFrame === "FullscreenFrame"
             sourceComponent: FullscreenFrame {
                 Accessible.id: "launcheritem_Pane"
                 objectName: "Loader_FullscreenFrame"
@@ -378,11 +379,15 @@ AppletItem {
             color: windowedModeLauncher.isDarkTheme ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(1, 1, 1, 0.55)
         }
 
-        WindowedFrame {
-            Accessible.id: "launcheritem_Pane_3"
-            objectName: "Launcheritem_WindowedFrame"
-            Accessible.role: Accessible.Pane
+        Loader {
             anchors.fill: parent
+            focus: true
+            active: LauncherController.loadedFrame === "WindowedFrame"
+            sourceComponent: WindowedFrame {
+                Accessible.id: "launcheritem_Pane_3"
+                objectName: "Launcheritem_WindowedFrame"
+                Accessible.role: Accessible.Pane
+            }
         }
 
         onVisibleChanged: {

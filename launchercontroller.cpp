@@ -19,6 +19,7 @@
 #include <dde-api/eventlogger.hpp>
 #endif
 
+#include <private/qdnd_p.h>
 #include <private/qguiapplication_p.h>
 
 DGUI_USE_NAMESPACE
@@ -27,6 +28,18 @@ namespace {
 Q_LOGGING_CATEGORY(logController, "org.deepin.dde.launchpad.controller")
 
 constexpr qint64 EVENT_LOGGER_LAUNCHPAD_MODE = 1000610012;
+
+QString normalizedFrame(const QString &frame)
+{
+    // Match the window visibility bindings for legacy settings.
+    return frame == QStringLiteral("WindowedFrame") ? frame : QStringLiteral("FullscreenFrame");
+}
+
+bool dragInProgress()
+{
+    auto *manager = QDragManager::self();
+    return manager && manager->object();
+}
 
 void logLaunchpadMode(const QString &mode, const char *description)
 {
@@ -45,6 +58,7 @@ LauncherController::LauncherController(QObject *parent)
     , optShow(QStringList{"s", "show"}, tr("Show launcher (hidden by default)"))
     , optToggle(QStringList{"t", "toggle"}, tr("Toggle launcher visibility"))
     , m_timer(new QTimer(this))
+    , m_unloadTimer(new QTimer(this))
     , m_launcher1Adaptor(new Launcher1Adaptor(this))
     , m_visible(false)
 {
@@ -53,7 +67,7 @@ LauncherController::LauncherController(QObject *parent)
     const QString settingPath(QDir(settingBasePath).absoluteFilePath("settings.ini"));
     QSettings settings(settingPath, QSettings::NativeFormat);
 
-    m_currentFrame = settings.value("current_frame", "WindowedFrame").toString();
+    m_currentFrame = normalizedFrame(settings.value("current_frame", "WindowedFrame").toString());
     qCInfo(logController) << "Current frame mode:" << m_currentFrame;
 
     logLaunchpadMode(m_currentFrame, "on startup");
@@ -66,6 +80,17 @@ LauncherController::LauncherController(QObject *parent)
             m_pendingHide = false;
             setVisible(false);
         }
+    });
+
+    m_unloadTimer->setSingleShot(true);
+    m_unloadTimer->setTimerType(Qt::PreciseTimer);
+    connect(m_unloadTimer, &QTimer::timeout, this, [this] {
+        // QDrag::exec runs a nested event loop. Keep its source alive until it returns.
+        if (dragInProgress()) {
+            m_unloadTimer->start(1000);
+            return;
+        }
+        setLoadedFrame({});
     });
 
     connect(DGuiApplicationHelper::instance(), &DGuiApplicationHelper::newProcessInstance,
@@ -165,6 +190,13 @@ void LauncherController::setVisible(bool visible)
         return;
     }
 
+    // Create the frame before visibleChanged so it receives the focus/reset signals.
+    if (visible) {
+        m_unloadTimer->stop();
+        setLoadedFrame(m_currentFrame);
+    } else {
+        m_unloadTimer->start(60000);
+    }
     m_visible = visible;
 
     emit visibleChanged(m_visible);
@@ -180,9 +212,10 @@ QString LauncherController::currentFrame() const
     return m_currentFrame;
 }
 
-void LauncherController::setCurrentFrame(const QString &frame)
+void LauncherController::setCurrentFrame(const QString &requestedFrame)
 {
-    if (m_currentFrame == frame) return;
+    const QString frame = normalizedFrame(requestedFrame);
+    if (m_currentFrame == frame || dragInProgress()) return;
 
     const QString settingBasePath(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
     const QString settingPath(QDir(settingBasePath).absoluteFilePath("settings.ini"));
@@ -197,7 +230,17 @@ void LauncherController::setCurrentFrame(const QString &frame)
 
     m_pendingHide = false;
     m_timer->start();
+    setLoadedFrame(m_visible ? frame : QString());
     emit currentFrameChanged();
+}
+
+void LauncherController::setLoadedFrame(const QString &frame)
+{
+    if (m_loadedFrame == frame)
+        return;
+
+    m_loadedFrame = frame;
+    emit loadedFrameChanged();
 }
 
 QString LauncherController::currentScreen() const
@@ -270,6 +313,9 @@ void LauncherController::showHelp()
 //首次从全屏切换到窗口时候，会出现焦点丢失抖动问题，从而导致启动器窗口不显示，所以采用此方法处理。
 void LauncherController::setCurrentFrameToWindowedFrame()
 {
+    if (dragInProgress())
+        return;
+
     setVisible(false);
     QTimer::singleShot(100, this, [this]() {
         setCurrentFrame("WindowedFrame");
