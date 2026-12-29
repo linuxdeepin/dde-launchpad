@@ -134,7 +134,7 @@ Control {
                 onTriggered: {
                     UsagePreferences.autoRecommend = checked
                     if (checked)
-                        DTK.sendMessage(control, enabledTipDelegate, { iconName: "sp_ok" }, 2500)
+                        DTK.sendMessage(control, enabledTipDelegate, { iconName: "sp_ok" }, 5000)
                 }
             }
         }
