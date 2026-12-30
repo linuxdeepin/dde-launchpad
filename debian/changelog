@@ -1,3 +1,12 @@
+dde-launchpad (6.3.3) unstable; urgency=medium
+
+  * fix(windowed): add spacing between scrollbar and favorites title
+  * fix(launchpad): fix search result icon truncation in windowed mode
+  * fix(windowed): extend auto-recommend toast duration to 5s
+  * fix(launchpad): release GIO app info resources
+
+ -- Fangxun Zhao <zhaofangxun@uniontech.com>  Wed, 30 Dec 2026 15:36:03 +0800
+
 dde-launchpad (6.3.2) unstable; urgency=medium
 
   * fix(appsmodel): defer icon updates until the new icon is available
