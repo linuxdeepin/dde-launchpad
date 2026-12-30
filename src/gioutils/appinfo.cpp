@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2023-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -19,7 +19,7 @@ bool AppInfo::launchByDesktopId(const QString &desktopId)
 {
     qCDebug(logGioUtils) << "Attempting to launch app with desktopId:" << desktopId;
     
-    GDesktopAppInfo * appInfo = g_desktop_app_info_new(desktopId.toStdString().c_str());
+    g_autoptr(GDesktopAppInfo) appInfo = g_desktop_app_info_new(desktopId.toStdString().c_str());
     if (!appInfo) {
         qCWarning(logGioUtils) << "Failed to create app info for desktopId:" << desktopId;
         return false;
@@ -35,7 +35,7 @@ QString AppInfo::fullPathByDesktopId(const QString &desktopId)
 {
     qCDebug(logGioUtils) << "Getting full path for desktopId:" << desktopId;
     
-    GDesktopAppInfo * appInfo = g_desktop_app_info_new(desktopId.toStdString().c_str());
+    g_autoptr(GDesktopAppInfo) appInfo = g_desktop_app_info_new(desktopId.toStdString().c_str());
     if (!appInfo) {
         qCWarning(logGioUtils) << "Failed to create app info for desktopId:" << desktopId;
         return QString();
