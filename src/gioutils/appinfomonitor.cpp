@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2023 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2023-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -78,10 +78,11 @@ QList<QHash<QString, QString> > AppInfoMonitor::allAppInfosShouldBeShown()
 
                 const char * const * keywords = g_desktop_app_info_get_keywords((GDesktopAppInfo*)app_info);
                 QStringList keywordsList(fromGStrV(keywords));
+                g_autofree gchar * name = g_desktop_app_info_get_string((GDesktopAppInfo *)app_info, "Name");
 
                 result->append({
                     {"displayname", displayName},
-                    {"name", QString(g_desktop_app_info_get_string((GDesktopAppInfo *)app_info, "Name"))},
+                    {"name", QString(name)},
                     {"id", QString(g_app_info_get_id(app_info))},
                     {"filepath", QString(g_desktop_app_info_get_filename((GDesktopAppInfo*)app_info))},
                     {"categories", QString(g_desktop_app_info_get_categories((GDesktopAppInfo*)app_info))},
@@ -92,7 +93,7 @@ QList<QHash<QString, QString> > AppInfoMonitor::allAppInfosShouldBeShown()
         },
         &results
     );
-    g_list_free(app_infos);
+    g_list_free_full(app_infos, g_object_unref);
 
     qCInfo(logGioUtilsMonitor) << "Found" << results.size() << "app infos to be shown";
     return results;
