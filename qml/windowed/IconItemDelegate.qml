@@ -28,7 +28,11 @@ Control {
 
     contentItem: Button {
         id: iconButton
-        Accessible.id: "IconItemDelegate_Button"
+        // 用应用名作为唯一 Accessible.id；空名回退到通用 id，避免动态列表里出现重复标识
+        // 用应用 desktopId 作为稳定唯一标识（不随“新安装”样式/标记变化）；无模型 id 时回退应用名或通用 id
+        Accessible.id: (typeof model.desktopId !== "undefined" && model.desktopId)
+                     ? model.desktopId
+                     : (root.text.length > 0 ? root.text : "IconItemDelegate_Button")
         focusPolicy: Qt.NoFocus
         ColorSelector.pressed: false
         ColorSelector.family: Palette.CrystalColor
