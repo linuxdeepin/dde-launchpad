@@ -189,6 +189,8 @@ QtObject {
             if (Qt.LeftArrow === DesktopIntegration.dockPosition)
                 return descaledRect(DesktopIntegration.dockGeometry).width + DesktopIntegration.dockSpacing
             else if (Qt.UpArrow === DesktopIntegration.dockPosition || Qt.DownArrow === DesktopIntegration.dockPosition) {
+                if (windowedFrameImpl.status !== Loader.Ready)
+                    return DesktopIntegration.dockSpacing
                 let value = windowedPos.x - windowedFrameImpl.item.getHorizontalCoordinatesOfSideBar()
                 return Math.max(value, DesktopIntegration.dockSpacing)
             } else
@@ -270,6 +272,7 @@ QtObject {
             id: windowedFrameImpl
             anchors.fill: parent
             focus: true
+            active: LauncherController.windowedFrameLoaded
             sourceComponent: WindowedFrame {
                 Accessible.id: "Main_Pane"
                 objectName: "Loader_WindowedFrame"
@@ -353,6 +356,7 @@ QtObject {
         Loader {
             anchors.fill: parent
             focus: true
+            active: LauncherController.fullscreenFrameLoaded
             source: "FullscreenFrame.qml"
 
             Label {

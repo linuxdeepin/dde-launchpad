@@ -19,6 +19,9 @@ class LauncherController : public QObject
     Q_PROPERTY(QString currentFrame READ currentFrame WRITE setCurrentFrame NOTIFY currentFrameChanged)
     Q_PROPERTY(QString currentScreen READ currentScreen WRITE setCurrentScreen NOTIFY currentScreenChanged)
 
+    Q_PROPERTY(bool windowedFrameLoaded READ windowedFrameLoaded NOTIFY loadedFramesChanged)
+    Q_PROPERTY(bool fullscreenFrameLoaded READ fullscreenFrameLoaded NOTIFY loadedFramesChanged)
+
     QML_NAMED_ELEMENT(LauncherController)
     QML_SINGLETON
     // I really don't want to expose those dbus API as public function...
@@ -43,6 +46,8 @@ public:
 
     bool visible() const;
     void setVisible(bool visible);
+    bool windowedFrameLoaded() const { return m_windowedFrameLoaded; }
+    bool fullscreenFrameLoaded() const { return m_fullscreenFrameLoaded; }
     bool isFullScreenFrame() const;
     QString currentFrame() const;
     void setCurrentFrame(const QString & frame);
@@ -59,6 +64,7 @@ public:
     Q_INVOKABLE void setCurrentFrameToWindowedFrame();
 
 signals:
+    void loadedFramesChanged();
     void currentFrameChanged();
     void currentScreenChanged();
     void visibleChanged(bool visible);
@@ -83,6 +89,10 @@ signals:
 private:
     explicit LauncherController(QObject *parent=nullptr);
 
+    void ensureCurrentFrameLoaded();
+
+    bool m_windowedFrameLoaded = false;
+    bool m_fullscreenFrameLoaded = false;
     QTimer *m_timer;
     Launcher1Adaptor * m_launcher1Adaptor;
     bool m_visible;
