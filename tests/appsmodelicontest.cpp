@@ -16,6 +16,7 @@ namespace {
 enum SourceRoles {
     SourceDesktopIdRole = Qt::UserRole + 1,
     SourceNameRole,
+    SourceDefaultNameRole,
     SourceIconNameRole,
     SourceNoDisplayRole,
 };
@@ -28,8 +29,10 @@ class TestAppsModelIcon : public QObject
 private slots:
     void initTestCase();
     void cleanupTestCase();
+    void nameChangesPreserveRoleOrderAndUniqueness();
     void existingRowDefersUnresolvedIconUpdate();
     void existingRowUpdatesWhenNewIconIsAlreadyResolvable();
+    void batchInsertFiltersHiddenRows();
 
 private:
     QTemporaryDir m_tmpDir;
@@ -54,6 +57,7 @@ void TestAppsModelIcon::initTestCase()
     m_sourceModel.setItemRoleNames({
         { SourceDesktopIdRole, QByteArrayLiteral("desktopId") },
         { SourceNameRole, QByteArrayLiteral("name") },
+        { SourceDefaultNameRole, QByteArrayLiteral("defaultName") },
         { SourceIconNameRole, QByteArrayLiteral("iconName") },
         { SourceNoDisplayRole, QByteArrayLiteral("noDisplay") },
     });
@@ -73,6 +77,21 @@ void TestAppsModelIcon::cleanupTestCase()
 {
     AppsModel::instance().setSourceModel(nullptr);
     AppMgr::instance()->clearPendingAppItems();
+}
+
+void TestAppsModelIcon::nameChangesPreserveRoleOrderAndUniqueness()
+{
+    QSignalSpy spy(&AppsModel::instance(), &QAbstractItemModel::dataChanged);
+    const auto index = m_item->index();
+    Q_EMIT m_sourceModel.dataChanged(index, index, { SourceNameRole, SourceDefaultNameRole, SourceNameRole });
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(2).value<QList<int>>(),
+             QList<int>({ AppsModel::NameRole, Qt::DisplayRole, AppsModel::TransliteratedRole, AppsModel::AllTransliteratedRole }));
+
+    Q_EMIT m_sourceModel.dataChanged(index, index, { SourceNameRole });
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(2).value<QList<int>>(),
+             QList<int>({ Qt::DisplayRole, AppsModel::NameRole, AppsModel::TransliteratedRole, AppsModel::AllTransliteratedRole }));
 }
 
 void TestAppsModelIcon::existingRowDefersUnresolvedIconUpdate()
@@ -130,6 +149,28 @@ void TestAppsModelIcon::existingRowUpdatesWhenNewIconIsAlreadyResolvable()
     QVERIFY(!dataChangedSpy.isEmpty());
     const auto roles = dataChangedSpy.takeLast().at(2).value<QList<int>>();
     QVERIFY(roles.contains(AppsModel::IconNameRole));
+}
+
+void TestAppsModelIcon::batchInsertFiltersHiddenRows()
+{
+    auto &apps = AppsModel::instance();
+    QSignalSpy spy(&apps, &QAbstractItemModel::rowsInserted);
+    QList<QStandardItem *> items;
+    for (int i = 0; i < 3; ++i) {
+        auto *item = new QStandardItem;
+        item->setData(QStringLiteral("test.batch%1").arg(i), SourceDesktopIdRole);
+        item->setData(m_oldIconPath, SourceIconNameRole);
+        item->setData(i == 1, SourceNoDisplayRole);
+        items.append(item);
+    }
+    m_sourceModel.invisibleRootItem()->insertRows(0, items);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.first().at(1).toInt(), 0);
+    QCOMPARE(spy.first().at(2).toInt(), 1);
+    QCOMPARE(apps.rowCount(), 3);
+    QCOMPARE(apps.index(0, 0).data(AppsModel::DesktopIdRole).toString(), QStringLiteral("test.batch0"));
+    QCOMPARE(apps.index(1, 0).data(AppsModel::DesktopIdRole).toString(), QStringLiteral("test.batch2"));
+    QVERIFY(m_sourceModel.removeRows(0, items.size()));
 }
 
 QTEST_MAIN(TestAppsModelIcon)
