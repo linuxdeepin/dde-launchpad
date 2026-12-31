@@ -165,6 +165,9 @@ void LauncherController::setVisible(bool visible)
         return;
     }
 
+    // Create the frame before it receives visibility and focus notifications.
+    if (visible)
+        ensureCurrentFrameLoaded();
     m_visible = visible;
 
     emit visibleChanged(m_visible);
@@ -197,7 +200,19 @@ void LauncherController::setCurrentFrame(const QString &frame)
 
     m_pendingHide = false;
     m_timer->start();
+    if (m_visible)
+        ensureCurrentFrameLoaded();
     emit currentFrameChanged();
+}
+
+void LauncherController::ensureCurrentFrameLoaded()
+{
+    bool &loaded = m_currentFrame == QStringLiteral("WindowedFrame") ? m_windowedFrameLoaded : m_fullscreenFrameLoaded;
+    if (loaded)
+        return;
+
+    loaded = true;
+    emit loadedFramesChanged();
 }
 
 QString LauncherController::currentScreen() const

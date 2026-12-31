@@ -130,6 +130,7 @@ macro(launchpad_add_tests)
 endmacro()
 
 launchpad_add_tests(
+    launchercontrollertest
     itemspagetest
     itemarrangementproxytest
     appinfomonitortest
@@ -149,6 +150,8 @@ launchpad_add_tests(
     iconutilstest
     itemspagemodeltest
 )
+
+target_include_directories(launchpad-launchercontrollertest PRIVATE ${CMAKE_SOURCE_DIR})
 
 # Expose private/protected members for tests that need direct access to
 # private methods (onAppInfoMonitorChanged, onTrashMonitorChanged, etc.).
