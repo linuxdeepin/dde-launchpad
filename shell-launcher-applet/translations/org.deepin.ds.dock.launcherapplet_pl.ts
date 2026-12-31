@@ -211,11 +211,11 @@
     </message>
     <message>
         <source>Sort by category</source>
-        <translation>Sortuj wg. kategorii</translation>
+        <translation>Sortuj wg kategorii</translation>
     </message>
     <message>
         <source>Sort by name</source>
-        <translation>Sortuj wg. nazwy</translation>
+        <translation>Sortuj wg nazwy</translation>
     </message>
     <message>
         <source>Sorting Mode</source>
