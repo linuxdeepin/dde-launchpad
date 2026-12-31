@@ -352,14 +352,12 @@ QList<int> AppsModel::mappedRoles(const QList<int> &sourceRoles) const
     appendIfChanged(AppsModel::NameRole, DefaultNameRoleName);
 
     if (sourceRoles.contains(sourceRole(NameRoleName))) {
-        result << Qt::DisplayRole << AppsModel::NameRole << AppsModel::TransliteratedRole << AppsModel::AllTransliteratedRole;
+        result.append(Qt::DisplayRole);
+        if (!result.contains(AppsModel::NameRole))
+            result.append(AppsModel::NameRole);
+        result << AppsModel::TransliteratedRole << AppsModel::AllTransliteratedRole;
     }
-    QList<int> uniqueRoles;
-    for (int role : std::as_const(result)) {
-        if (!uniqueRoles.contains(role))
-            uniqueRoles.append(role);
-    }
-    return uniqueRoles;
+    return result;
 }
 
 QString AppsModel::normalizedDesktopId(const QString &sourceId)
@@ -383,6 +381,7 @@ void AppsModel::insertSourceRows(const QModelIndex &parent, int first, int last)
         return;
 
     QList<QPersistentModelIndex> insertedRows;
+    insertedRows.reserve(last - first + 1);
     for (int sourceRow = first; sourceRow <= last; ++sourceRow) {
         const QModelIndex sourceIndex = m_sourceModel->index(sourceRow, 0);
         if (acceptsSourceIndex(sourceIndex) && !shouldDelaySourceIndex(sourceIndex))
@@ -500,12 +499,20 @@ void AppsModel::updateSourceRows(const QModelIndex &topLeft, const QModelIndex &
 
 void AppsModel::rebuildRows()
 {
+    const int previousCount = rowCount();
     const QHash<QString, QString> oldEffectiveIconNames = m_effectiveIconNames;
     beginResetModel();
     m_rows.clear();
     m_effectiveIconNames.clear();
     if (m_sourceModel) {
-        for (int row = 0; row < m_sourceModel->rowCount(); ++row) {
+        const int sourceCount = m_sourceModel->rowCount();
+        // Previous visible rows give a closer estimate when many apps are hidden.
+        const int expectedRows = previousCount ? qMin(previousCount, sourceCount) : sourceCount;
+        if (expectedRows > 0) {
+            m_rows.reserve(expectedRows);
+            m_effectiveIconNames.reserve(expectedRows);
+        }
+        for (int row = 0; row < sourceCount; ++row) {
             const QModelIndex sourceIndex = m_sourceModel->index(row, 0);
             const QString desktopId = AppsModel::normalizedDesktopId(sourceData(sourceIndex, DesktopIdRoleName).toString());
             if (!acceptsSourceIndex(sourceIndex))
