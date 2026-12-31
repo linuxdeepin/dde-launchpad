@@ -59,19 +59,19 @@
     </message>
     <message>
         <source>Unpin from Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Desafixar de Mais utilizados</translation>
     </message>
     <message>
         <source>Pin to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Fixar em Mais utilizados</translation>
     </message>
     <message>
         <source>Don&apos;t Recommend</source>
-        <translation type="unfinished"/>
+        <translation>Não recomendar</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"/>
+        <translation>Remover</translation>
     </message>
 </context>
 <context>
@@ -108,15 +108,15 @@
     </message>
     <message>
         <source>Auto-add Recommended Apps</source>
-        <translation type="unfinished"/>
+        <translation>Adicionar automaticamente aplicações recomendadas</translation>
     </message>
     <message>
         <source>Enabled. Recommended apps fill any remaining spaces on the first screen.</source>
-        <translation type="unfinished"/>
+        <translation>Ativado. As aplicações recomendadas preenchem os espaços restantes no primeiro ecrã.</translation>
     </message>
     <message>
         <source>Pin apps from the app list to Frequently Used</source>
-        <translation type="unfinished"/>
+        <translation>Fixe aplicações da lista de aplicações em Mais utilizados</translation>
     </message>
 </context>
 <context>
@@ -196,7 +196,7 @@
     <name>SearchResultView</name>
     <message>
         <source>All Apps</source>
-        <translation>Todas as Applicações</translation>
+        <translation>Todas as Aplicações</translation>
     </message>
     <message>
         <source>No search results</source>
